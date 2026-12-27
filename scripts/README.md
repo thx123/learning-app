@@ -4,4 +4,4 @@
 
 `restart-demo.sh` (`make demo`) shows a workflow surviving the loss of every container. CI runs it too.
 
-`check-private.sh` (`make check-private`) looks for email addresses, keys and your own private terms in what Git is about to make public.
+`check-private.sh` (`make check-private`) looks for email addresses, keys and your own private terms in what Git is about to make public. `check-private.test.sh` tests it.

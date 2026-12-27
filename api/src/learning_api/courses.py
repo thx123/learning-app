@@ -1,8 +1,11 @@
 """Courses, lessons and answers. Guests can read; answering needs an account."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
 from .accounts import Learner, Visitor
@@ -51,7 +54,10 @@ class LessonOut(BaseModel):
 
 
 class Answer(BaseModel):
-    choice: int = Field(ge=0)
+    # Made by the browser for each choice, so that sending the same answer again counts once.
+    id: UUID
+    # The text and not its position, because the choices may have changed since the page was opened.
+    choice: str
 
 
 class Result(BaseModel):
@@ -132,17 +138,26 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
     exercise = db.get(Exercise, exercise_id)
     if exercise is None or not exercise.active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such exercise.")
-    choices = exercise.spec["choices"]
-    if answer.choice >= len(choices):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "There is no such choice.")
-    chosen = choices[answer.choice]
-    db.add(
-        Attempt(
+    chosen = next((c for c in exercise.spec["choices"] if c["text"] == answer.choice), None)
+    if chosen is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This exercise has changed.")
+    db.execute(
+        insert(Attempt)
+        .values(
+            id=answer.id,
             user_id=learner.id,
             exercise_id=exercise.id,
             answer={"text": chosen["text"]},
             score=1 if chosen["correct"] else 0,
         )
+        .on_conflict_do_nothing(index_elements=[Attempt.id])
     )
     db.commit()
+    saved = db.get_one(Attempt, answer.id)
+    if (saved.user_id, saved.exercise_id, saved.answer["text"]) != (
+        learner.id,
+        exercise.id,
+        chosen["text"],
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This id belongs to another answer.")
     return Result(correct=chosen["correct"], why=chosen["why"])

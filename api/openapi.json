@@ -319,14 +319,19 @@
     "schemas": {
       "Answer": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "choice": {
-            "type": "integer",
-            "minimum": 0.0,
+            "type": "string",
             "title": "Choice"
           }
         },
         "type": "object",
         "required": [
+          "id",
           "choice"
         ],
         "title": "Answer"

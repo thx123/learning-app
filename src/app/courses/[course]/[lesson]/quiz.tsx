@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswer }: Props) {
-  const [chosen, setChosen] = useState<number>();
+  const [chosen, setChosen] = useState<components["schemas"]["Answer"]>();
   const [reply, setReply] = useState<Awaited<ReturnType<typeof answer>>>();
   const [pending, startTransition] = useTransition();
   const result = reply && "correct" in reply ? reply : undefined;
@@ -19,7 +19,7 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswe
   function check(event: FormEvent) {
     event.preventDefault();
     // Nothing is disabled meanwhile, because that would take the keyboard's place on the page away.
-    if (chosen === undefined || pending) return;
+    if (!chosen || pending) return;
     startTransition(async () => setReply(await answer(id, chosen, page)));
   }
 
@@ -27,15 +27,15 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswe
     <form className="exercise" onSubmit={check}>
       <fieldset disabled={!canAnswer || result?.correct}>
         <legend>{prompt}</legend>
-        {choices.map((choice, index) => (
-          <label key={choice} data-result={result && index === chosen ? (result.correct ? "right" : "wrong") : undefined}>
+        {choices.map(choice => (
+          <label key={choice} data-result={result && choice === chosen?.choice ? (result.correct ? "right" : "wrong") : undefined}>
             <input
               type="radio"
               name={id}
-              checked={index === chosen}
+              checked={choice === chosen?.choice}
               onChange={() => {
                 if (pending) return; // The reply is about the choice that was sent.
-                setChosen(index);
+                setChosen({ id: crypto.randomUUID(), choice }); // Trying again sends the same id.
                 setReply(undefined);
               }}
             />
@@ -44,7 +44,7 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswe
         ))}
       </fieldset>
       {canAnswer && !result?.correct && (
-        <button type="submit" disabled={chosen === undefined}>
+        <button type="submit" disabled={!chosen}>
           Check
         </button>
       )}

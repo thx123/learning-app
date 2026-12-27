@@ -146,8 +146,13 @@ export interface components {
     schemas: {
         /** Answer */
         Answer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Choice */
-            choice: number;
+            choice: string;
         };
         /** CourseOut */
         CourseOut: {

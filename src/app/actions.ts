@@ -52,13 +52,16 @@ export async function signOut() {
 
 export async function answer(
   exercise: string,
-  choice: number,
+  attempt: Schemas["Answer"],
   page: string,
 ): Promise<Schemas["Result"] | { problem: string }> {
   try {
-    return await api<Schemas["Result"]>(`/exercises/${encodeURIComponent(exercise)}/attempts`, { choice });
+    return await api<Schemas["Result"]>(`/exercises/${encodeURIComponent(exercise)}/attempts`, attempt);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect(signInPath(safeNext(page)));
-    return { problem: "Your answer wasn't saved. Try again in a moment." };
+    if (error instanceof ApiError && error.status === 409) {
+      return { problem: "This exercise has changed. Reload the page, then answer again." };
+    }
+    return { problem: "Your answer may not have been saved. Try again in a moment." };
   }
 }

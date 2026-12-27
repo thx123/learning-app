@@ -66,3 +66,8 @@ def test_an_id_is_used_once(tmp_path: Path) -> None:
     (course / "2.toml").write_text(LESSON)
     with pytest.raises(ValueError, match="Used more than once: one"):
         read_courses(tmp_path)
+
+
+def test_a_missing_folder_does_not_hide_every_course(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="There are no courses"):
+        read_courses(tmp_path / "missing")

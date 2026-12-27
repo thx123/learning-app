@@ -66,6 +66,8 @@ def read_courses(folder: Path = CONTENT) -> list[CourseFile]:
         lessons = sorted(path for path in course.parent.glob("*.toml") if path != course)
         courses.append(CourseFile(**read(course), lessons=[read(path) for path in lessons]))
 
+    if not courses:  # Saving nothing would hide every course.
+        raise ValueError(f"There are no courses in {folder}")
     lessons = [lesson for course in courses for lesson in course.lessons]
     for ids in (
         [course.id for course in courses],

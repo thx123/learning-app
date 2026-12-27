@@ -1,6 +1,6 @@
 # The same commands for the web app (npm), and the API and the worker (uv). `make` lists them.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev stop database types check check-private test test-web test-api test-worker test-browser demo
+.PHONY: help setup dev stop database types check check-private test test-private test-web test-api test-worker test-browser demo
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 14
@@ -36,7 +36,10 @@ check: check-private ## Look for mistakes without running anything
 	cd api && uv run ruff check . && uv run ruff format --check .
 	cd worker && uv run ruff check . && uv run ruff format --check .
 
-test: test-web test-api test-worker ## Run the unit, API and workflow tests (make -j3 runs them at once)
+test: test-private test-web test-api test-worker ## Run the unit, API and workflow tests (make -j4 runs them at once)
+
+test-private:
+	./scripts/check-private.test.sh
 
 test-web:
 	npm test
