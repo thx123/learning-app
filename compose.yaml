@@ -1,0 +1,64 @@
+# Temporal, its database, and the worker, on this computer only. For development: the password is
+# not a secret, and nothing here checks who connects.
+name: learning-app
+
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: temporal, POSTGRES_PASSWORD: temporal }
+    volumes: ["temporal-data:/var/lib/postgresql/data"]
+    healthcheck:
+      # Over the network, because Postgres answers locally before it has finished its first setup.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "temporal"]
+      interval: 1s
+      retries: 60
+    restart: unless-stopped
+
+  setup-postgres:
+    image: temporalio/admin-tools:1.33.0
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: { SQL_PASSWORD: temporal }
+    volumes: ["./temporal:/scripts:ro"]
+    entrypoint: ["/bin/sh", "/scripts/setup-postgres.sh"]
+
+  temporal:
+    image: temporalio/server:1.33.0
+    depends_on: { setup-postgres: { condition: service_completed_successfully } }
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      BIND_ON_IP: 0.0.0.0
+      DYNAMIC_CONFIG_FILE_PATH: /settings/server-settings.yaml
+    volumes: ["./temporal:/settings:ro"]
+    ports: ["127.0.0.1:7233:7233"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "7233"]
+      interval: 1s
+      retries: 60
+    restart: unless-stopped
+
+  create-namespace:
+    image: temporalio/admin-tools:1.33.0
+    depends_on: { temporal: { condition: service_healthy } }
+    environment: { TEMPORAL_ADDRESS: "temporal:7233" }
+    volumes: ["./temporal:/scripts:ro"]
+    entrypoint: ["/bin/sh", "/scripts/create-namespace.sh"]
+
+  ui:
+    image: temporalio/ui:2.56.1
+    depends_on: { temporal: { condition: service_healthy } }
+    environment: { TEMPORAL_ADDRESS: "temporal:7233" }
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+
+  worker:
+    build: ./worker
+    depends_on: { create-namespace: { condition: service_completed_successfully } }
+    environment: { TEMPORAL_ADDRESS: "temporal:7233" }
+    restart: unless-stopped
+
+volumes:
+  temporal-data:

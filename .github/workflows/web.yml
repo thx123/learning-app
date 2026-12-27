@@ -1,8 +1,10 @@
-name: CI
+name: Web app
 on:
   push:
     branches: [main]
+    paths-ignore: ["worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh"]
   pull_request:
+    paths-ignore: ["worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh"]
 
 permissions:
   contents: read
