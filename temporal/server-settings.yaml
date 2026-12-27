@@ -1,0 +1,3 @@
+# Changes to the server's defaults. The server doesn't start without this file.
+limit.maxIDLength:
+  - value: 255

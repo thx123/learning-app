@@ -1,0 +1,28 @@
+[project]
+name = "learning-worker"
+version = "0.1.0"
+description = "Temporal workflows that follow a learner for days or years"
+requires-python = ">=3.14"
+dependencies = ["temporalio==1.38.0"]
+
+[project.scripts]
+learner = "learning_worker.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "DTZ"]
