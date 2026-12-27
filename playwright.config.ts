@@ -1,0 +1,24 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Set APP_URL to test a deployed copy instead of a local build.
+const deployed = process.env.APP_URL;
+const port = process.env.PORT ?? "3210";
+const local = `http://127.0.0.1:${port}`;
+
+export default defineConfig({
+  testDir: "tests",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0, // Python comes over the network.
+  reporter: "list",
+  use: { baseURL: deployed ?? local },
+  webServer: deployed
+    ? undefined
+    : { command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`, url: local, timeout: 180_000 },
+  projects: [
+    { name: "chrome", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+    { name: "safari", use: devices["Desktop Safari"] },
+    { name: "phone", use: devices["iPhone 15"] },
+  ],
+});

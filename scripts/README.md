@@ -1,0 +1,3 @@
+# scripts/
+
+`sync-lab.js` (`npm run sync-lab`) replaces `public/python/` with the latest Python Lab. It copies from a clone of the public repo beside this one, and stops if that clone has changes or is behind.

@@ -1,0 +1,150 @@
+/* The same colors as Python Lab, so that moving between the two feels like one place. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fbfaf7, #141820);
+  --ink: light-dark(#192438, #e7ecf4);
+  --card: light-dark(#fff, #1c222e);
+  --blue: light-dark(#334fc6, #9eafff);
+  --green: light-dark(#007364, #66d9bd);
+  --red: light-dark(#b3261e, #ff9a92);
+  --faint: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --shade: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vw, 4rem) 1rem 3rem;
+}
+h1,
+h2 {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+}
+header p,
+footer,
+.views span {
+  color: var(--faint);
+}
+header p {
+  margin: 0.5rem 0 2rem;
+}
+a {
+  color: var(--blue);
+}
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.exercise {
+  margin-bottom: 2.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.exercise pre {
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: var(--shade);
+  white-space: pre-wrap;
+}
+fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  font-weight: 600;
+}
+.exercise label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.exercise label:has(:checked) {
+  border-color: var(--blue);
+}
+.exercise label[data-result="right"] {
+  border-color: var(--green);
+}
+.exercise label[data-result="wrong"] {
+  border-color: var(--red);
+}
+fieldset:disabled label {
+  cursor: default;
+}
+button,
+.next {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:disabled {
+  background: var(--line);
+  color: var(--faint);
+  cursor: default;
+}
+
+.views {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.views li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.5rem;
+}
+.views a {
+  font-weight: 600;
+}
+footer {
+  margin-top: 2.5rem;
+  font-size: 0.95rem;
+}
