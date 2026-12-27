@@ -37,7 +37,7 @@ Needs Node 24 or newer, [uv](https://docs.astral.sh/uv/) and Docker.
 ```bash
 make setup
 make dev      # the app at http://localhost:3000, and Temporal at http://localhost:8080
-make demo     # about a minute
+make demo     # under a minute, after the first download
 ```
 
 For the web app alone, `npm ci` and `npm run dev` are enough. `make stop` stops Temporal and keeps its data.
