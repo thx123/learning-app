@@ -1,0 +1,53 @@
+id = "choose-the-task"
+title = "Choose the right task"
+summary = "Tell apart the work AI speeds up and the work it quietly gets wrong."
+body = """
+An AI assistant writes text that is likely to fit your request. That makes it quick at some work and unreliable at other work, and it sounds equally sure of itself in both.
+
+Before you hand over a task, ask two questions:
+
+1. **Can I check the result faster than I could do the work?**
+2. **What happens if a mistake gets through?**
+
+| If it is wrong | Easy to check | Hard to check |
+|---|---|---|
+| **Small harm** | Hand it over | Try it, but treat it as a rough idea |
+| **Serious harm** | Use it, and check every time | Do it yourself, or involve an expert |
+
+**Good first tasks** start from material you already have: shorten your own notes, rewrite an email for another reader, or list objections to your plan. You know the subject, so you will notice when something is off.
+
+**Poor first tasks** depend on facts the assistant can't see, such as last week's sales or what your client agreed to on the phone. If you don't supply the facts, it may say so, or it may fill the gap with something believable.
+
+## Example
+
+Priya has a page of meeting notes and needs a summary for her team. She was in the meeting, so checking takes a minute, and a small slip is easy to correct. It is a good task to hand over.
+
+Later she wants to know whether a contract lets her client leave early. A wrong answer could be costly, and she isn't a lawyer, so she can't judge it. AI can help her list questions, but a lawyer should answer them.
+"""
+
+[[exercises]]
+id = "choose-the-task-first"
+prompt = "Your team is new to AI. Which task is the best one to start with?"
+choices = [
+  { text = "Decide which of two job candidates to hire", why = "This one has serious consequences for people, and there is no quick way to check that the choice was fair." },
+  { text = "Report this month's sales without giving it any figures", why = "The assistant can't know your sales. Without the figures, it can only decline or make them up." },
+  { text = "Turn your own project notes into a short update", correct = true, why = "You know the project, so you can check the update in a minute, and a small slip does little harm." },
+]
+
+[[exercises]]
+id = "choose-the-task-confident"
+prompt = "An answer from an AI assistant is detailed, well written and sounds certain. What does that tell you about whether it is correct?"
+choices = [
+  { text = "Very little", correct = true, why = "Fluent writing is what these tools do best, whether or not the facts are right. Judge the facts separately." },
+  { text = "It is probably correct, because mistakes would read awkwardly", why = "Mistakes read just as smoothly as facts. That is why they are easy to miss." },
+  { text = "It is correct if it includes exact numbers", why = "Exact numbers can be invented too. They need checking most of all." },
+]
+
+[[exercises]]
+id = "choose-the-task-risk"
+prompt = "You want help with a safety notice for a machine. You know the machine well and can check every line. What is the best approach?"
+choices = [
+  { text = "Send the draft straight out, because you know the machine", why = "Knowing the machine only helps if you read the draft. A wrong safety step could hurt someone." },
+  { text = "Never use AI for anything about safety", why = "That is stricter than needed here. You can check the result, so a draft can still save time." },
+  { text = "Let AI draft it, then check every line before it goes out", correct = true, why = "The harm could be serious, but you can check the work. So use the draft, and check it every time." },
+]

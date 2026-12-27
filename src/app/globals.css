@@ -144,7 +144,103 @@ button:disabled {
 .views a {
   font-weight: 600;
 }
+section + section {
+  margin-top: 2.5rem;
+}
 footer {
   margin-top: 2.5rem;
   font-size: 0.95rem;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 0;
+}
+.top form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.top button {
+  background: var(--shade);
+  color: var(--ink);
+}
+
+.lessons {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding-left: 1.5rem;
+}
+.lessons a {
+  font-weight: 600;
+}
+.lessons span {
+  display: block;
+  color: var(--faint);
+}
+.lessons .done,
+.done {
+  color: var(--green);
+}
+
+article {
+  margin-bottom: 2.5rem;
+}
+article h2 {
+  margin-top: 2rem;
+}
+article table {
+  width: 100%;
+  border-collapse: collapse;
+}
+article th,
+article td {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+form.exercise {
+  margin-bottom: 1.25rem;
+}
+
+.account {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 24rem;
+  margin: 1.5rem 0;
+}
+.account label {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  font-weight: 600;
+}
+.account input {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.account p {
+  margin: 0;
+}
+.account [role="alert"] {
+  color: var(--red);
+}
+.account [role="alert"]:empty {
+  display: none;
 }

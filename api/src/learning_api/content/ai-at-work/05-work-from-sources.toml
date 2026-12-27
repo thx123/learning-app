@@ -1,0 +1,49 @@
+id = "work-from-sources"
+title = "Work from your own documents"
+summary = "Get answers tied to the text you supply, and make them easy to trace."
+body = """
+An assistant is more dependable when it works from a document you give it than from memory. You can make it more dependable still with a few requests:
+
+- **Name the source.** "Use only the attached policy."
+- **Allow "it isn't there".** "If the policy doesn't say, tell me so."
+- **Ask for evidence.** "After each point, quote the sentence it comes from and give the section."
+
+These reduce mistakes but don't prevent them. The quotations matter because they make checking quick: search for the words in the document. If you can't find them, don't use the point.
+
+## Ask a question, not only for a summary
+
+"Summarize these 40 pages" leaves the assistant to decide what matters. "What would change for part-time staff, and from when?" gives it a job you can check.
+
+With several documents, ask it to keep them apart: "Make a table with one row for each supplier, and leave a cell empty if the offer doesn't say." An empty cell is useful, because it shows you what to ask the supplier.
+
+## Numbers need a proper tool
+
+A chat assistant can misread a table or slip in a long sum. For totals and averages, have it write a spreadsheet formula, or use a tool that runs the calculation and shows its steps. Then test it on a few rows where you know the answer.
+"""
+
+[[exercises]]
+id = "work-from-sources-policy"
+prompt = "You ask about parental leave with the staff policy attached. Which request makes the answer easiest to check?"
+choices = [
+  { text = "\"Answer from the policy only, quote the sentence behind each point, and say so if it isn't covered.\"", correct = true, why = "You can search for each quotation, and the assistant has a way out when the policy says nothing." },
+  { text = "\"Give me a complete and accurate answer.\"", why = "Asking for accuracy doesn't give you any way to check it." },
+  { text = "\"Explain how parental leave usually works.\"", why = "That invites general knowledge, which may not match your employer's policy." },
+]
+
+[[exercises]]
+id = "work-from-sources-quote"
+prompt = "The assistant quotes a sentence from your document. You search the document, and the sentence isn't there. What now?"
+choices = [
+  { text = "Keep the point, because the rest of the answer was right", why = "The other points don't support this one. Without its sentence, nothing does." },
+  { text = "Set the point aside until you find support for it in the document", correct = true, why = "The quotation was the evidence. Without it, the point is a guess, though the document may still cover it in other words." },
+  { text = "Assume the document has been changed", why = "Possible, but an invented or altered quotation is more likely. Look for support before you use the point." },
+]
+
+[[exercises]]
+id = "work-from-sources-total"
+prompt = "You need the average of 800 delivery times. What is the most dependable way to use AI here?"
+choices = [
+  { text = "Paste all 800 and ask for the average", why = "Without a calculation tool, a chat assistant can slip in a long sum, and you wouldn't see where." },
+  { text = "Paste them twice and use the answer if both match", why = "Two matching answers can share the same mistake." },
+  { text = "Ask for a spreadsheet formula, and test it on a few rows you can work out", correct = true, why = "The spreadsheet does the arithmetic, and the small test shows that the formula does what you meant." },
+]

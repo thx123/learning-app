@@ -1,0 +1,10 @@
+# learning_api/
+
+* `main.py`: the app.
+* `accounts.py`: sign-up, sign-in and who is asking.
+* `courses.py`: lessons, exercises and answers.
+* `models.py`: the tables.
+* `db.py`: the connection.
+* `content/`: the courses, one folder for each and one file for each lesson.
+* `sync.py`: checks those files and copies them to the database.
+* `openapi.py`: prints the API's description.

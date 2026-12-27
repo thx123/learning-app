@@ -6,5 +6,5 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   // public/python/ is a copy. It is checked where its source lives.
-  globalIgnores([".next/**", "next-env.d.ts", "public/python/**", "worker/**", "test-results/**"]),
+  globalIgnores([".next/**", "next-env.d.ts", "public/python/**", "worker/**", "api/**", "src/lib/api-types.ts", "test-results/**"]),
 ]);

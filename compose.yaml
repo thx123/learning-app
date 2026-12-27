@@ -1,4 +1,4 @@
-# Temporal, its database, and the worker, on this computer only. For development: the password is
+# Temporal, the database, the worker and the API, on this computer only. For development: the password is
 # not a secret, and nothing here checks who connects.
 name: learning-app
 
@@ -7,6 +7,7 @@ services:
     image: postgres:16
     environment: { POSTGRES_USER: temporal, POSTGRES_PASSWORD: temporal }
     volumes: ["temporal-data:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:5433:5432"] # For the API's tests, which run outside Docker.
     healthcheck:
       # Over the network, because Postgres answers locally before it has finished its first setup.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "temporal"]
@@ -61,6 +62,25 @@ services:
     build: ./worker
     depends_on: { create-namespace: { condition: service_completed_successfully } }
     environment: { TEMPORAL_ADDRESS: "temporal:7233" }
+    restart: unless-stopped
+
+  # The app keeps its own databases on the same server. It never reads Temporal's.
+  create-app-databases:
+    image: postgres:16
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: { PGHOST: postgres, PGUSER: temporal, PGPASSWORD: temporal }
+    volumes: ["./api/create-databases.sh:/create-databases.sh:ro"]
+    entrypoint: ["/bin/sh", "/create-databases.sh"]
+
+  api:
+    build: ./api
+    depends_on: { create-app-databases: { condition: service_completed_successfully } }
+    environment: { DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app" }
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      retries: 30
     restart: unless-stopped
 
 volumes:

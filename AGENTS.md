@@ -1,19 +1,19 @@
 # Learning App
 
-A public web app for learning Python with spaced review. Next.js (App Router) and TypeScript, for deployment on Vercel, with Temporal workflows in Python (`worker/`).
+A public web app for learning Python and AI skills for work. Next.js (App Router) and TypeScript for the pages, FastAPI (`api/`) for accounts, courses and answers, and Temporal workflows in Python (`worker/`).
 
-* This repo is meant to be **public**. Never add personal details, private notes or keys.
+* This repo is meant to be **public**. Never add personal details, private notes or keys. `make check-private` looks for them, before each commit and in CI. Use invented people and `example.com` in tests and examples, and never commit a database dump or a real learner's words.
 * `public/python/` is a copy of [Python Lab](https://github.com/thx123/python-lab). Never edit it here; update it with `npm run sync-lab`.
 * This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` before using one of its features.
 * Import `src/lib/lab.ts` only in server code. It loads every topic.
 * `trailingSlash` in `next.config.ts` keeps the lab's relative links working. `/python/` breaks without it.
-* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too.
+* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too.
 
 ## Build tools
 
-* npm builds the web app and uv builds the worker, each with its own lock file. The root `Makefile` is the shared way in.
-* No Bazel for now. Reconsider it if TypeScript and Python start sharing generated code (such as Protobuf), a third language is added, or CI regularly takes more than about 10 minutes.
-* Keep each part self-contained: no imports between `worker/` and the web app.
+* npm builds the web app, and uv builds the API and the worker, each with its own lock file. The root `Makefile` is the shared way in.
+* No Bazel for now. The one generated file, `src/lib/api-types.ts`, comes from the API's OpenAPI description. Reconsider it if generated code spreads, a third language is added, or CI regularly takes more than about 10 minutes.
+* Keep each part self-contained: no imports between `api/`, `worker/` and the web app.
 
 ## Scope
 
@@ -23,9 +23,19 @@ The steps are:
 
 1. Python Lab inside the app, for guests. Progress stays in the browser. (Built.)
 2. One learning workflow, run locally: Temporal and Postgres in Docker Compose, a Python worker, and a test that simulates a year. (Built.)
-3. Sign-in, progress in Postgres (Drizzle), and a timeline that shows what each workflow has done and what it is waiting for.
-4. Deployment, and a page on how it is built.
-5. An AI tutor whose exercises are checked by a second workflow, with evals.
+3. Accounts, and the course "AI skills for work" with multiple-choice exercises: FastAPI with its own Postgres database. (Built.)
+4. Mastery for each skill, what to learn next, and a timeline that shows what each workflow has done and what it is waiting for.
+5. Deployment, and a page on how it is built.
+6. An AI tutor whose exercises are checked by a second workflow, with evals.
+
+Rules for the API:
+
+* Only the web server calls it. The browser talks to Next.js, which keeps the sign-in token in a cookie that scripts can't read.
+* It owns the app's tables. Change them only with a migration in `api/migrations/`.
+* `attempts` is a record of what happened: add rows, never change them. Whatever is worked out from it, such as mastery, goes in a table of its own.
+* Never send the right answer to the browser before the learner has answered.
+* Courses are written in `api/src/learning_api/content/` and reviewed in pull requests. The database only has a copy. Never reuse the id of a removed exercise.
+* Before the app is deployed, sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
 Rules for the workflow:
 

@@ -1,0 +1,51 @@
+id = "protect-information"
+title = "Protect private information"
+summary = "Know what may go into an AI tool, and how to get help without sharing what may not."
+body = """
+What you type or upload goes to the company that runs the tool. Depending on the product and its settings, it may be stored, read by people who review conversations, or used to improve the service. Work accounts often come with stronger promises than personal ones, but not always.
+
+So before you paste, ask:
+
+1. **Is this tool approved for my work?** Your employer's rules come first. If you can't find them, ask.
+2. **Am I allowed to share this?** Think of customer details, health or pay information, passwords, unpublished results, and anything under a confidentiality agreement.
+3. **Does the task need it?** Often it doesn't.
+
+## Share less and still get help
+
+- **Replace details.** Write "Customer A" and "Product X" instead of the real names.
+- **Describe instead of pasting.** Ask for a formula by describing the columns, without the rows.
+- **Ask for a template.** Fill in the private parts yourself.
+
+Removing a name isn't always enough. "The only dentist in our town who complained in March" still points to one person. If the remaining details could identify someone, change or remove those too.
+
+## If you shared something by mistake
+
+Tell the person responsible for security or privacy straight away. Deleting the conversation is sensible, but it may not remove every copy, and an early report gives them the most options.
+"""
+
+[[exercises]]
+id = "protect-information-formula"
+prompt = "You need a spreadsheet formula that works out each employee's bonus. The sheet has names and salaries. How do you get help?"
+choices = [
+  { text = "Upload the sheet, then delete the conversation", why = "The salaries have been shared by then, and deleting may not remove every copy." },
+  { text = "Describe the columns and the rule, and make up two example rows", correct = true, why = "The formula depends on the layout and the rule, not on anyone's real salary." },
+  { text = "Upload the sheet without the names", why = "Job titles, dates or the amounts can still show who is who. The task doesn't need real rows at all." },
+]
+
+[[exercises]]
+id = "protect-information-tool"
+prompt = "A colleague recommends a free AI tool for summarizing client calls. What do you find out first?"
+choices = [
+  { text = "Whether your employer allows it for client information", correct = true, why = "Whether you may share the calls comes before how well the tool works." },
+  { text = "Whether its summaries are good", why = "That matters later. If the tool isn't allowed, good summaries don't help." },
+  { text = "Whether your colleague has had problems with it", why = "Your colleague may not know what happens to the recordings. Your employer's rules decide." },
+]
+
+[[exercises]]
+id = "protect-information-identify"
+prompt = "You removed the customer's name from a complaint before pasting it. Which detail is most likely to identify them anyway?"
+choices = [
+  { text = "\"The product arrived late\"", why = "Many customers could say this." },
+  { text = "\"I'd like a refund\"", why = "This is common to many complaints and points to nobody." },
+  { text = "\"As the mayor of a small island town\"", correct = true, why = "There may be only one such person. Details can identify someone just as well as a name." },
+]

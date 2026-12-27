@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Learning App",
-  description: "Learn Python by predicting, fixing and writing code, then review it before you forget.",
+  title: { default: "Learning App", template: "%s | Learning App" },
+  description: "Learn Python and AI skills for work by predicting, choosing and fixing, not just reading.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

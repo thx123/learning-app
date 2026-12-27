@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { labLink } from "../lib/exercise";
 import { firstExercise, labSize } from "../lib/lab";
+import { COURSE } from "../lib/paths";
 import { FirstExercise } from "./first-exercise";
 
 const views = [
@@ -14,7 +16,7 @@ export default function Home() {
     <main>
       <header>
         <h1>Learning App</h1>
-        <p>Learn Python by working things out, then see each idea again before you forget it.</p>
+        <p>Learn Python and AI skills for work by working things out, not just reading.</p>
       </header>
       <FirstExercise exercise={firstExercise()} />
       <section aria-labelledby="lab">
@@ -29,7 +31,15 @@ export default function Home() {
           ))}
         </ul>
       </section>
-      <footer>Your progress is saved only in this browser.</footer>
+      <section aria-labelledby="ai">
+        <h2 id="ai">AI skills for work</h2>
+        <p>Choose the right tasks for AI, ask well, and check what comes back. Free to read; an account keeps your answers.</p>
+        {/* Preloading would ask the API for the course on every visit to this page. */}
+        <Link className="next" href={COURSE} prefetch={false}>
+          See the lessons
+        </Link>
+      </section>
+      <footer>Your progress in Python Lab is saved only in this browser.</footer>
     </main>
   );
 }

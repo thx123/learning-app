@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run api-types -- --check
       - run: npm test
 
   browser:
@@ -33,8 +34,18 @@ jobs:
           - { project: firefox, engine: firefox }
           - { project: safari, engine: webkit }
           - { project: phone, engine: webkit }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: learning, POSTGRES_PASSWORD: learning, POSTGRES_DB: learning_app_browser }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U learning" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
       - uses: actions/setup-node@v7
         with:
           node-version: 24

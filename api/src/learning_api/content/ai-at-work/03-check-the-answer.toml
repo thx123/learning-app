@@ -1,0 +1,55 @@
+id = "check-the-answer"
+title = "Check before you use it"
+summary = "Find the claims that matter, and check them against something other than the AI."
+body = """
+AI assistants sometimes state things that are not true: a study that doesn't exist, a wrong date, a rule that changed last year. You can't spot these by how they sound, so check them in a way that doesn't depend on the assistant.
+
+You don't have to check every word. Look for the **claims that matter**, the ones someone will act on:
+
+- Numbers, dates and names
+- Quotations and sources
+- Laws, policies and prices
+- Anything that surprised you
+
+Then use a **separate source**:
+
+1. **Open the original.** If it cites a page, read that page. Does it exist, and does it say this?
+2. **Do the sum again.** Use a spreadsheet or a calculator for totals and percentages.
+3. **Compare with your material.** If it summarized a document, find the sentence behind each point.
+4. **Ask someone who knows** when you can't judge it yourself.
+
+## Asking "are you sure?" is not a check
+
+The assistant may apologize and change a right answer, or repeat a wrong one. It can help you find weak spots ("Which of these claims should I verify first?"), but it can't be its own witness.
+
+## Look for what is missing, too
+
+A summary can be right in every sentence and still leave out the one warning that mattered. Skim the original's headings and its conclusion, and ask what you would have included.
+"""
+
+[[exercises]]
+id = "check-the-answer-source"
+prompt = "An AI-written paragraph says: \"A 2023 study found that this method cuts costs by 32%,\" and names the study. You want to use it in a proposal. What should you do?"
+choices = [
+  { text = "Ask the assistant whether it is sure", why = "It can confirm a study that doesn't exist. You need something other than the assistant." },
+  { text = "Use it, because it names the study", why = "Names of studies can be invented too. The name only gives you something to look up." },
+  { text = "Find the study and check that it says this", correct = true, why = "Opening the original shows whether the study exists, and whether it supports the number." },
+]
+
+[[exercises]]
+id = "check-the-answer-first"
+prompt = "You have five minutes to check an AI-written notice to customers. What do you check first?"
+choices = [
+  { text = "The new price and the date it starts", correct = true, why = "Customers will act on these. A mistake here costs the most." },
+  { text = "Whether the sentences flow well", why = "Style matters less than facts, and it is where AI is least likely to let you down." },
+  { text = "Every word, from the beginning", why = "You may run out of time before you reach the price. Start with the claims people act on." },
+]
+
+[[exercises]]
+id = "check-the-answer-missing"
+prompt = "Every sentence in an AI summary of a contract matches the contract. What could still be wrong with it?"
+choices = [
+  { text = "Nothing, if every sentence matches", why = "Each sentence can be right while the summary as a whole misleads." },
+  { text = "It could leave out an important condition", correct = true, why = "Matching sentences doesn't reveal what is missing. Look through the original for what you would have included." },
+  { text = "It must contain an invented quotation", why = "It could have, but you compared every sentence with the contract. The remaining risk is what isn't there." },
+]

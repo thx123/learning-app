@@ -14,12 +14,15 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "sync-lab": "node scripts/sync-lab.js"
+    "sync-lab": "node scripts/sync-lab.js",
+    "api-types": "openapi-typescript api/openapi.json --output src/lib/api-types.ts"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -29,6 +32,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
+    "openapi-typescript": "7.13.0",
     "playwright-core": "1.65.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
