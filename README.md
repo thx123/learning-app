@@ -1,6 +1,6 @@
 # Learning App
 
-Learn Python and AI skills for work by working things out, not just reading.
+Practice Python, and learn how to use AI at work.
 
 * **Python Lab** runs Python in your browser and brings each idea back before you forget it. There is nothing to install and no account to create. Progress is saved only in your browser.
 * **AI skills for work** has six short lessons on choosing tasks for AI, asking well, checking the result and staying responsible for it. Anyone can read them. An account lets you answer the exercises and keeps your progress.

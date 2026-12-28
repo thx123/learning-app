@@ -1,6 +1,6 @@
 id = "protect-information"
 title = "Protect private information"
-summary = "Know what may go into an AI tool, and how to get help without sharing what may not."
+summary = "What you can paste into an AI tool, and what to do when you can't."
 body = """
 What you type or upload goes to the company that runs the tool. Depending on the product and its settings, it may be stored, read by people who review conversations, or used to improve the service. Work accounts often come with stronger promises than personal ones, but not always.
 

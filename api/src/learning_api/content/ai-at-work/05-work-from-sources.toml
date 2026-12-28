@@ -1,6 +1,6 @@
 id = "work-from-sources"
 title = "Work from your own documents"
-summary = "Get answers tied to the text you supply, and make them easy to trace."
+summary = "How to get answers from your own files, and see where each one came from."
 body = """
 An assistant is more dependable when it works from a document you give it than from memory. You can make it more dependable still with a few requests:
 

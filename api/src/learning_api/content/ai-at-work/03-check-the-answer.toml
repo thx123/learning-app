@@ -1,6 +1,6 @@
 id = "check-the-answer"
 title = "Check before you use it"
-summary = "Find the claims that matter, and check them against something other than the AI."
+summary = "Which facts to check, and where to check them."
 body = """
 AI assistants sometimes state things that are not true: a study that doesn't exist, a wrong date, a rule that changed last year. You can't spot these by how they sound, so check them in a way that doesn't depend on the assistant.
 
@@ -20,7 +20,7 @@ Then use a **separate source**:
 
 ## Asking "are you sure?" is not a check
 
-The assistant may apologize and change a right answer, or repeat a wrong one. It can help you find weak spots ("Which of these claims should I verify first?"), but it can't be its own witness.
+The assistant may apologize and change a right answer, or repeat a wrong one. It can help you find weak spots ("Which of these claims should I verify first?"), but you still have to check them somewhere else.
 
 ## Look for what is missing, too
 
