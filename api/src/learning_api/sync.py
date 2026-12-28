@@ -6,7 +6,7 @@ Each folder is a course: course.toml, then one file for each lesson, in the orde
 import tomllib
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -48,6 +48,13 @@ class LessonFile(File):
     summary: str = Text
     body: str = Text
     exercises: list[ExerciseFile] = Field(min_length=1)
+
+    @field_validator("id")
+    @classmethod
+    def not_a_page(cls, id: str) -> str:
+        if id == "review":
+            raise ValueError("/courses/<course>/review/ is already a page")
+        return id
 
 
 class CourseFile(File):

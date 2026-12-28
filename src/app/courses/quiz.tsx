@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import type { components } from "../../../../lib/api-types";
-import { answer } from "../../../actions";
+import type { components } from "../../lib/api-types";
+import { answer } from "../actions";
 
 type Props = {
   exercise: components["schemas"]["ExerciseOut"];

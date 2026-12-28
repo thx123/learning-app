@@ -24,15 +24,16 @@ The steps are:
 1. Python Lab inside the app, for guests. Progress stays in the browser. (Built.)
 2. One learning workflow, run locally: Temporal and Postgres in Docker Compose, a Python worker, and a test that simulates a year. (Built.)
 3. Accounts, and the course "AI skills for work" with multiple-choice exercises: FastAPI with its own Postgres database. (Built.)
-4. Mastery for each skill, what to learn next, and a timeline that shows what each workflow has done and what it is waiting for.
-5. Deployment, and a page on how it is built.
-6. An AI tutor whose exercises are checked by a second workflow, with evals.
+4. Mastery for each lesson, and what to do next: a review or a lesson. (Built.)
+5. The learner workflow connected to the course, with a timeline that shows what it has done and what it is waiting for.
+6. Deployment, and a page on how it is built.
+7. An AI tutor whose exercises are checked by a second workflow, with evals.
 
 Rules for the API:
 
 * Only the web server calls it. The browser talks to Next.js, which keeps the sign-in token in a cookie that scripts can't read.
 * It owns the app's tables. Change them only with a migration in `api/migrations/`.
-* `attempts` is a record of what happened: add rows, never change them. Whatever is worked out from it, such as mastery, goes in a table of its own.
+* `attempts` is a record of what happened: add rows, never change them. Mastery and what is due are worked out from it on each request, in `mastery.py`, and never saved.
 * Never send the right answer to the browser before the learner has answered.
 * Courses are written in `api/src/learning_api/content/` and reviewed in pull requests. The database only has a copy. Never reuse the id of a removed exercise.
 * Before the app is deployed, sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.

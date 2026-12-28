@@ -20,3 +20,6 @@ export const readCourse = cache((course: string) =>
 export const readLesson = cache((course: string, lesson: string) =>
   read<Schemas["LessonOut"]>(`/courses/${encodeURIComponent(course)}/lessons/${encodeURIComponent(lesson)}`),
 );
+
+export const readReview = (course: string) =>
+  read<Schemas["ReviewOut"]>(`/courses/${encodeURIComponent(course)}/review`);

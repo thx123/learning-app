@@ -1,11 +1,12 @@
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from learning_api.models import Attempt, Exercise
-from learning_api.sync import ChoiceFile, read_courses, save_courses
+from learning_api.sync import ChoiceFile, LessonFile, read_courses, save_courses
 
 COURSE = "/courses/ai-at-work"
 FIRST = read_courses()[0].lessons[0]
@@ -19,12 +20,28 @@ def choose(choice: ChoiceFile) -> dict[str, str]:
     return {"id": str(uuid4()), "choice": choice.text}
 
 
+def solve(learner: TestClient, *lessons: LessonFile) -> None:
+    for lesson in lessons:
+        for exercise in lesson.exercises:
+            right = next(choice for choice in exercise.choices if choice.correct)
+            answer = learner.post(f"/exercises/{exercise.id}/attempts", json=choose(right))
+            assert answer.json()["correct"]
+
+
+def wait(db: Session, days: float) -> None:
+    """Moves every answer into the past, as if this many days went by."""
+    db.execute(update(Attempt).values(created_at=Attempt.created_at - timedelta(days)))
+    db.commit()
+
+
 def test_a_guest_reads_lessons_but_cannot_answer(client: TestClient) -> None:
     course = client.get(COURSE).json()
     for lesson in course["lessons"]:
         assert lesson["solved"] == 0
         assert client.get(f"{COURSE}/lessons/{lesson['id']}").status_code == 200
+    assert course["next"] is None
     assert client.post(ATTEMPTS, json=choose(RIGHT)).status_code == 401
+    assert client.get(f"{COURSE}/review").status_code == 401
 
 
 def test_a_lesson_does_not_give_the_answers_away(client: TestClient) -> None:
@@ -116,3 +133,61 @@ def test_removed_content_disappears_but_its_answers_stay(learner: TestClient, db
     save_courses(db, read_courses())
     assert learner.get(COURSE).json()["lessons"][0]["solved"] == 1
     assert db.get(Exercise, EXERCISE.id, populate_existing=True).active
+
+
+def test_the_next_step_is_the_first_unfinished_lesson(learner: TestClient) -> None:
+    lessons = read_courses()[0].lessons
+    for lesson in lessons:
+        assert learner.get(COURSE).json()["next"] == {
+            "kind": "lesson",
+            "lesson": {"id": lesson.id, "title": lesson.title},
+        }
+        solve(learner, lesson)
+    rest = learner.get(COURSE).json()["next"]
+    assert rest["kind"] == "rest"
+    wait = datetime.fromisoformat(rest["review_at"]) - datetime.now(UTC)
+    assert timedelta(hours=15) < wait < timedelta(hours=16)
+
+
+def test_what_is_due_comes_first_and_leaves_once_answered(learner: TestClient, db: Session) -> None:
+    solve(learner, FIRST)
+    review = learner.get(f"{COURSE}/review").json()
+    assert review["exercises"] == []
+    assert datetime.fromisoformat(review["next_at"]) > datetime.now(UTC)
+
+    wait(db, 1)
+    assert learner.get(COURSE).json()["next"] == {"kind": "review", "exercises": 3}
+    due = learner.get(f"{COURSE}/review").json()["exercises"]
+    assert [exercise["id"] for exercise in due] == [exercise.id for exercise in FIRST.exercises]
+    assert due[0]["lesson"] == {"id": FIRST.id, "title": FIRST.title}
+    assert "correct" not in due[0] and "why" not in str(due[0]["choices"])
+
+    learner.post(ATTEMPTS, json=choose(WRONG))
+    due = learner.get(f"{COURSE}/review").json()["exercises"]
+    assert EXERCISE.id not in [exercise["id"] for exercise in due]
+    solve(learner, FIRST)
+    assert learner.get(COURSE).json()["next"]["kind"] == "lesson"
+
+
+def test_mastery_grows_over_days_and_drops_after_a_miss(learner: TestClient, db: Session) -> None:
+    def shown() -> tuple[int, float]:
+        lesson = learner.get(COURSE).json()["lessons"][0]
+        return lesson["solved"], round(lesson["mastery"], 2)
+
+    assert shown() == (0, 0)
+    for days, reached in ((0, 0.33), (1, 0.67), (3, 1)):
+        wait(db, days)
+        solve(learner, FIRST)
+        assert shown() == (3, reached)
+    learner.post(ATTEMPTS, json=choose(WRONG))
+    assert shown() == (3, 0.67)
+
+
+def test_removed_exercises_are_not_reviewed(learner: TestClient, db: Session) -> None:
+    learner.post(ATTEMPTS, json=choose(RIGHT))
+    wait(db, 1)
+    courses = read_courses()
+    del courses[0].lessons[0].exercises[0]
+    save_courses(db, courses)
+    assert learner.get(f"{COURSE}/review").json()["exercises"] == []
+    assert learner.get(COURSE).json()["next"]["kind"] == "lesson"

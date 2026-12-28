@@ -2,6 +2,8 @@ export const COURSE = "/courses/ai-at-work/";
 
 export const lessonPath = (course: string, lesson: string) => `/courses/${course}/${lesson}/`;
 
+export const reviewPath = (course: string) => `/courses/${course}/review/`;
+
 export const signInPath = (next: string) => `/sign-in/?next=${encodeURIComponent(next)}`;
 
 // Where to go after signing in. Anyone can put an address in a link to the sign-in page, so accept

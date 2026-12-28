@@ -3,6 +3,6 @@
 These run in Chrome, Firefox, Safari's engine and at phone size, and also check accessibility.
 
 * `app.spec.ts` follows a guest from the home page into Python Lab. Any script error or missing file fails a test.
-* `courses.spec.ts` follows a learner through a lesson, an account and the exercises. It starts its own copy of the API, with the database `learning_app_browser`.
+* `courses.spec.ts` follows a learner through a lesson, an account, the exercises and the reviews. It starts its own copy of the API, with the database `learning_app_browser`.
 
 Unit tests are beside the code in `src/lib/`.

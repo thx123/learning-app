@@ -6,7 +6,8 @@ const port = process.env.PORT ?? "3210";
 const local = `http://127.0.0.1:${port}`;
 const apiPort = process.env.API_PORT ?? "3211";
 const api = `http://127.0.0.1:${apiPort}`;
-const database = "postgresql+psycopg://learning:learning@127.0.0.1:5433/learning_app_browser";
+// The tests read this too, to move answers into the past.
+process.env.BROWSER_DATABASE_URL ??= "postgresql+psycopg://learning:learning@127.0.0.1:5433/learning_app_browser";
 
 export default defineConfig({
   testDir: "tests",
@@ -21,7 +22,7 @@ export default defineConfig({
         {
           command: `uv run --directory api --locked ./start.sh --port ${apiPort}`,
           url: `${api}/health`,
-          env: { DATABASE_URL: process.env.BROWSER_DATABASE_URL ?? database },
+          env: { DATABASE_URL: process.env.BROWSER_DATABASE_URL },
         },
         {
           command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`,

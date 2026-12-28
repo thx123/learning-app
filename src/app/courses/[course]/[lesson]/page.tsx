@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import { findLearner } from "../../../../lib/api";
 import { readLesson } from "../../../../lib/courses";
 import { lessonPath, signInPath } from "../../../../lib/paths";
-import { Quiz } from "./quiz";
+import { Quiz } from "../../quiz";
 
 type Props = PageProps<"/courses/[course]/[lesson]">;
 
