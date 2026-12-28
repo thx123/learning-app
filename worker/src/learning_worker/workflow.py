@@ -15,7 +15,7 @@ from temporalio.exceptions import ActivityError
 with workflow.unsafe.imports_passed_through():
     from .activities import send_message
     from .messages import Learner, Message, Review, Status
-    from .schedule import after_review, morning_after
+    from .schedule import Card, after_review, morning_after, reminder_after
 
 AWAY_AFTER = timedelta(days=7)
 SUMMARY_EVERY = timedelta(days=7)
@@ -78,7 +78,11 @@ class LearnerWorkflow:
         # The same review can arrive twice, or after a newer one.
         if card and reviewed_at <= card.reviewed_at:
             return
-        learner.cards[review.card_id] = after_review(card, review.knew_it, reviewed_at)
+        if review.step is not None and review.due:
+            card = Card(review.step, reminder_after(review.due), reviewed_at)
+        else:
+            card = after_review(card, review.knew_it, reviewed_at)
+        learner.cards[review.card_id] = card
         learner.last_active = max(learner.last_active, reviewed_at)
         if learner.away and now - learner.last_active < AWAY_AFTER:
             learner.away = False

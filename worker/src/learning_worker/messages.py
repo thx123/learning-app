@@ -20,6 +20,10 @@ class Review:
     card_id: str
     knew_it: bool
     reviewed_at: datetime
+    # Worked out by the app, so that a reminder never disagrees with its review page. Without them,
+    # as from the `learner` command, the workflow works them out itself.
+    step: int | None = None
+    due: datetime | None = None
 
 
 @dataclass

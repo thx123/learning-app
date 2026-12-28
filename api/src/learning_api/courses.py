@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from .accounts import Learner, Visitor
 from .db import Db
 from .mastery import Memory, mastery, remember
-from .models import Attempt, Course, Exercise, Lesson, User
+from .models import Attempt, Course, Exercise, Lesson, Outbox, User
 
 router = APIRouter(tags=["courses"])
 
@@ -230,7 +230,7 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
     chosen = next((c for c in exercise.spec["choices"] if c["text"] == answer.choice), None)
     if chosen is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "This exercise has changed.")
-    db.execute(
+    added = db.scalar(
         insert(Attempt)
         .values(
             id=answer.id,
@@ -240,7 +240,10 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
             score=1 if chosen["correct"] else 0,
         )
         .on_conflict_do_nothing(index_elements=[Attempt.id])
+        .returning(Attempt.id)
     )
+    if added:  # Saved together, so that no answer is ever lost on its way to the workflow.
+        db.add(Outbox(attempt_id=added))
     db.commit()
     saved = db.get_one(Attempt, answer.id)
     if (saved.user_id, saved.exercise_id, saved.answer["text"]) != (

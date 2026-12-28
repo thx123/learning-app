@@ -9,23 +9,25 @@ Practice Python, and learn how to use AI at work.
 
 ```
 Browser ──► Next.js ──► FastAPI ──► Postgres
-                                       ▲
-                 Temporal and its worker (separate database)
+                                      │
+                                  forwarder ──► Temporal and its worker (separate database)
 ```
 
 The browser never calls the API itself. Next.js does, with a sign-in token that scripts in the page can't read. The web app's types are made from the API's own description, so the two can't drift apart unnoticed.
 
 ## A workflow for each learner
 
-Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. It isn't connected to the web page yet; for now a command stands in for it.
+Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. A small process, the forwarder, tells it about each answer in "AI skills for work".
+
+Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder sends it on, and keeps trying while Temporal is down (`make check-reminders` shows it). Temporal gets a learner's id and results, but no email address.
 
 The workflow waits for whichever comes first: a review by the learner, or the next thing to do for them.
 
-* When cards are due, it sends one reminder for all of them.
+* When cards are due, it sends one reminder for all of them, at 08:00 UTC.
 * Each week, it sums up what the learner knew and missed.
 * After 7 days without a visit, it sends one nudge. Then it waits with no timer at all, so a learner who is away for years costs nothing.
 
-Messages only go to the worker's log so far.
+Messages only go to the worker's log so far: `docker compose logs worker`.
 
 `make demo` shows what that is worth. It starts a workflow, kills and deletes every container while the workflow waits, and starts again from the database's files. The reminder still goes out.
 
@@ -53,7 +55,7 @@ make demo     # under a minute, after the first download
 
 For Python Lab alone, `npm ci` and `npm run dev` are enough. `make stop` stops everything in Docker and keeps the data.
 
-To talk to a workflow while `make dev` runs:
+To try a workflow without the web page while `make dev` runs:
 
 ```bash
 docker compose exec worker learner review ada slice-stop            # or --missed

@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from learning_worker.cli import review
-from learning_worker.messages import Learner, workflow_id
+from learning_worker.messages import TASK_QUEUE, Learner, workflow_id
 from learning_worker.workflow import LearnerWorkflow
 
 
@@ -139,3 +139,32 @@ async def test_leaving_ends_the_workflow(env, worker):
         await visit.review()
         await visit.handle.signal(LearnerWorkflow.leave)
         assert (await visit.handle.result()).waiting_for == "nothing: the learner left"
+
+
+async def test_the_app_says_when_an_exercise_is_due(env, worker, outbox):
+    # What api/src/learning_api/forward.py sends. Its test_forward.py checks the same shape.
+    now = await env.get_current_time()
+    minute = timedelta(minutes=1)
+    async with worker():
+        for index, exercise in enumerate(("one", "two")):
+            review = {
+                "card_id": exercise,
+                "knew_it": True,
+                "reviewed_at": (now + index * minute).isoformat(),
+                "step": 2,
+                "due": (now + timedelta(days=3) + index * minute).isoformat(),
+            }
+            handle = await env.client.start_workflow(
+                "LearnerWorkflow",
+                {"learner_id": "ada"},
+                id="learner/ada",
+                task_queue=TASK_QUEUE,
+                start_signal="record_review",
+                start_signal_args=[review],
+            )
+        await env.sleep(timedelta(days=2, hours=23))
+        assert outbox.messages == []
+        await env.sleep(timedelta(days=1, hours=2))
+        assert [message.text for message in outbox.messages] == ["Cards to review: 2"]
+        status = await handle.query(LearnerWorkflow.status)
+        assert status.cards["one"].step == 2

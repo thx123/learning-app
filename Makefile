@@ -1,9 +1,9 @@
 # The same commands for the web app (npm), and the API and the worker (uv). `make` lists them.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev stop database types check check-private test test-private test-web test-api test-worker test-browser demo
+.PHONY: help setup dev stop database types check check-private test test-private test-web test-api test-worker test-browser check-reminders demo
 
 help: ## List the commands
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 14
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 17
 
 setup: ## Install everything
 	npm ci
@@ -52,6 +52,9 @@ test-worker:
 
 test-browser: database ## Test the built web app in every browser
 	npm run test:browser
+
+check-reminders: ## Check the way from an answer to its reminder, with Temporal down at first
+	./scripts/check-reminders.sh
 
 demo: ## Show a workflow surviving the loss of everything but its database
 	./scripts/restart-demo.sh
