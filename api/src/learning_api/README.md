@@ -2,7 +2,8 @@
 
 * `main.py`: the app.
 * `accounts.py`: sign-up, sign-in and who is asking.
-* `courses.py`: lessons, exercises and answers.
+* `courses.py`: lessons, exercises, answers, reviews and what to do next.
+* `mastery.py`: when an exercise is due again, and how much of a lesson is mastered.
 * `models.py`: the tables.
 * `db.py`: the connection.
 * `content/`: the courses, one folder for each and one file for each lesson.

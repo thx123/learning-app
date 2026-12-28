@@ -1,13 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { readCourse } from "../../../lib/courses";
-import { lessonPath } from "../../../lib/paths";
+import type { Schemas } from "../../../lib/api";
+import { lessonPath, reviewPath } from "../../../lib/paths";
+import { when } from "../../../lib/when";
 
 type Props = PageProps<"/courses/[course]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { title, summary } = await readCourse((await params).course);
   return { title, description: summary };
+}
+
+function NextStep({ course, next }: { course: string; next: NonNullable<Schemas["CourseOut"]["next"]> }) {
+  return (
+    <section className="card" aria-labelledby="next">
+      <h2 id="next">What to do next</h2>
+      {next.kind === "review" && (
+        <>
+          <p>
+            {next.exercises === 1 ? "1 question is" : `${next.exercises} questions are`} due for review. Answer before you
+            forget.
+          </p>
+          <Link className="next" href={reviewPath(course)}>
+            Start the review
+          </Link>
+        </>
+      )}
+      {next.kind === "lesson" && (
+        <>
+          <p>This is the first lesson you haven&apos;t finished.</p>
+          <Link className="next" href={lessonPath(course, next.lesson.id)}>
+            {next.lesson.title}
+          </Link>
+        </>
+      )}
+      {next.kind === "rest" && <p>You&apos;ve solved every exercise. The next review is {when(next.review_at)}.</p>}
+    </section>
+  );
+}
+
+function progress({ solved, exercises, mastery }: Schemas["LessonSummary"]) {
+  if (mastery === 1) return "Mastered";
+  return `${solved} of ${exercises} solved${mastery > 0 ? `, ${Math.round(mastery * 100)}% mastered` : ""}`;
 }
 
 export default async function CoursePage({ params }: Props) {
@@ -18,17 +53,22 @@ export default async function CoursePage({ params }: Props) {
         <h1>{course.title}</h1>
         <p>{course.summary}</p>
       </header>
+      {course.next && <NextStep course={course.id} next={course.next} />}
       <ol className="lessons">
-        {course.lessons.map(({ id, title, summary, exercises, solved }) => (
-          <li key={id}>
-            <Link href={lessonPath(course.id, id)}>{title}</Link>
-            <span>{summary}</span>
-            <span className={solved === exercises ? "done" : undefined}>
-              {solved === exercises ? "Done" : `${solved} of ${exercises} solved`}
-            </span>
+        {course.lessons.map(lesson => (
+          <li key={lesson.id}>
+            <Link href={lessonPath(course.id, lesson.id)}>{lesson.title}</Link>
+            <span>{lesson.summary}</span>
+            <span className={lesson.mastery === 1 ? "done" : undefined}>{progress(lesson)}</span>
           </li>
         ))}
       </ol>
+      {course.next && (
+        <p className="hint">
+          To master a lesson, answer each question right three times in a row. After the first time, an answer counts only when
+          the question is due for review.
+        </p>
+      )}
     </main>
   );
 }

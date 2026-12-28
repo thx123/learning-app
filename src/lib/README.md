@@ -6,4 +6,5 @@
 * `api.ts`: calls the API as the person who is signed in. Server only.
 * `api-types.ts`: the API's types. Made by `make types`; never edit it.
 * `courses.ts`: reads courses and lessons. Server only.
+* `when.ts`: says how far off a time is, such as "in 3 days".
 * `paths.ts`: addresses of pages, and which ones are safe to go to after signing in.

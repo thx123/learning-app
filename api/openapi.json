@@ -179,6 +179,54 @@
         }
       }
     },
+    "/courses/{course_id}/review": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "Read Review",
+        "description": "The exercises that are due, starting with the one that has waited longest.",
+        "operationId": "read_review_courses__course_id__review_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/courses/{course_id}/lessons/{lesson_id}": {
       "get": {
         "tags": [
@@ -327,12 +375,17 @@
           "choice": {
             "type": "string",
             "title": "Choice"
+          },
+          "learner": {
+            "type": "string",
+            "title": "Learner"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "choice"
+          "choice",
+          "learner"
         ],
         "title": "Answer"
       },
@@ -356,6 +409,23 @@
             },
             "type": "array",
             "title": "Lessons"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextReview"
+              },
+              {
+                "$ref": "#/components/schemas/NextLesson"
+              },
+              {
+                "$ref": "#/components/schemas/NextRest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
           }
         },
         "type": "object",
@@ -363,7 +433,8 @@
           "id",
           "title",
           "summary",
-          "lessons"
+          "lessons",
+          "next"
         ],
         "title": "CourseOut"
       },
@@ -519,6 +590,10 @@
           "solved": {
             "type": "integer",
             "title": "Solved"
+          },
+          "mastery": {
+            "type": "number",
+            "title": "Mastery"
           }
         },
         "type": "object",
@@ -527,7 +602,8 @@
           "title",
           "summary",
           "exercises",
-          "solved"
+          "solved",
+          "mastery"
         ],
         "title": "LessonSummary"
       },
@@ -543,6 +619,64 @@
           "email"
         ],
         "title": "Me"
+      },
+      "NextLesson": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "lesson",
+            "title": "Kind"
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/LessonLink"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "lesson"
+        ],
+        "title": "NextLesson"
+      },
+      "NextRest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "rest",
+            "title": "Kind"
+          },
+          "review_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Review At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "review_at"
+        ],
+        "title": "NextRest",
+        "description": "Everything is solved, and nothing is due yet."
+      },
+      "NextReview": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "review",
+            "title": "Kind"
+          },
+          "exercises": {
+            "type": "integer",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "exercises"
+        ],
+        "title": "NextReview"
       },
       "Result": {
         "properties": {
@@ -561,6 +695,74 @@
           "why"
         ],
         "title": "Result"
+      },
+      "ReviewExercise": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "solved": {
+            "type": "boolean",
+            "title": "Solved"
+          },
+          "lesson": {
+            "$ref": "#/components/schemas/LessonLink"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "prompt",
+          "choices",
+          "solved",
+          "lesson"
+        ],
+        "title": "ReviewExercise"
+      },
+      "ReviewOut": {
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/LessonLink"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExercise"
+            },
+            "type": "array",
+            "title": "Exercises"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course",
+          "exercises",
+          "next_at"
+        ],
+        "title": "ReviewOut"
       },
       "Token": {
         "properties": {

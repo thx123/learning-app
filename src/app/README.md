@@ -4,7 +4,7 @@
 * `page.tsx`: the home page. It is drawn on the server.
 * `first-exercise.tsx`: the exercise on the home page. It runs in the browser.
 * `inline-code.tsx`: draws text between backticks as code.
-* `courses/`: a course's lessons, and a lesson with its exercises. `quiz.tsx` is the part that runs in the browser.
+* `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` is the part that runs in the browser.
 * `sign-in/`, `sign-up/`: both use `account-form.tsx`.
 * `actions.ts`: what forms ask the web server to do: sign in or out, and check an answer.
 * `error.tsx`: shown when a page can't load, such as when the API is down.

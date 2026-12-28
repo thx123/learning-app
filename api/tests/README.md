@@ -4,4 +4,6 @@ They need Postgres, which `make test-api` starts. They empty the database, so th
 
 * `test_accounts.py`: signing up, in and out.
 * `test_courses.py`: reading lessons, answering and progress.
+* `test_mastery.py`: the waits between reviews, and what counts as mastered.
+* `move_back.py`: not a test. The browser tests use it to move answers into the past.
 * `test_project.py`: migrations, `openapi.json` and lesson files that must agree with the code.

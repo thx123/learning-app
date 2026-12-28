@@ -212,6 +212,30 @@ article td {
 form.exercise {
   margin-bottom: 1.25rem;
 }
+.review .exercise {
+  margin-bottom: 0.5rem;
+}
+.review p {
+  margin-top: 0;
+}
+.card {
+  margin-bottom: 2.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.card p {
+  margin: 0;
+}
+.card .next {
+  margin-top: 1rem;
+}
+.hint {
+  margin-top: 2rem;
+  color: var(--faint);
+  font-size: 0.95rem;
+}
 
 .account {
   display: grid;

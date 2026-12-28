@@ -89,6 +89,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{course_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Review
+         * @description The exercises that are due, starting with the one that has waited longest.
+         */
+        get: operations["read_review_courses__course_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{course_id}/lessons/{lesson_id}": {
         parameters: {
             query?: never;
@@ -153,6 +173,8 @@ export interface components {
             id: string;
             /** Choice */
             choice: string;
+            /** Learner */
+            learner: string;
         };
         /** CourseOut */
         CourseOut: {
@@ -164,6 +186,8 @@ export interface components {
             summary: string;
             /** Lessons */
             lessons: components["schemas"]["LessonSummary"][];
+            /** Next */
+            next: components["schemas"]["NextReview"] | components["schemas"]["NextLesson"] | components["schemas"]["NextRest"] | null;
         };
         /** Credentials */
         Credentials: {
@@ -223,11 +247,48 @@ export interface components {
             exercises: number;
             /** Solved */
             solved: number;
+            /** Mastery */
+            mastery: number;
         };
         /** Me */
         Me: {
             /** Email */
             email: string;
+        };
+        /** NextLesson */
+        NextLesson: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "lesson";
+            lesson: components["schemas"]["LessonLink"];
+        };
+        /**
+         * NextRest
+         * @description Everything is solved, and nothing is due yet.
+         */
+        NextRest: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "rest";
+            /**
+             * Review At
+             * Format: date-time
+             */
+            review_at: string;
+        };
+        /** NextReview */
+        NextReview: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "review";
+            /** Exercises */
+            exercises: number;
         };
         /** Result */
         Result: {
@@ -235,6 +296,26 @@ export interface components {
             correct: boolean;
             /** Why */
             why: string;
+        };
+        /** ReviewExercise */
+        ReviewExercise: {
+            /** Id */
+            id: string;
+            /** Prompt */
+            prompt: string;
+            /** Choices */
+            choices: string[];
+            /** Solved */
+            solved: boolean;
+            lesson: components["schemas"]["LessonLink"];
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            course: components["schemas"]["LessonLink"];
+            /** Exercises */
+            exercises: components["schemas"]["ReviewExercise"][];
+            /** Next At */
+            next_at: string | null;
         };
         /** Token */
         Token: {
@@ -390,6 +471,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_review_courses__course_id__review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
                 };
             };
             /** @description Validation Error */
