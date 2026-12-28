@@ -1,0 +1,54 @@
+id = "brief-it-well"
+title = "Brief it like a new colleague"
+summary = "Give the goal, the reader, the material and the limits, then improve the result in steps."
+body = """
+Imagine handing the task to a capable colleague who started this morning. They know nothing about your customer, your team or what you tried last week. What would you tell them?
+
+A useful brief has four parts:
+
+- **Goal:** what the result is for, not only what it is.
+- **Reader:** who will use it, and what they already know.
+- **Material:** the facts, text or example to work from.
+- **Limits:** length, tone, format, and what to leave out.
+
+## Example
+
+*Weak:* "Write an email about the delay."
+
+*Better:* "Write an email to a customer whose order will arrive on 14 May instead of 7 May because a part is late. They run a small shop and need to plan around it. Apologize once, give the new date in the first sentence, and offer to answer questions. Stay under 100 words. Don't promise a discount."
+
+The second brief takes a minute longer, and it settles the choices the assistant would otherwise guess.
+
+## Improve it in steps
+
+The first result is a draft. Say what is wrong and what you want instead: "The second paragraph blames the supplier. Say only that a part is late." That works better than "make it better", which leaves the assistant guessing again.
+
+If a long conversation keeps going in the wrong direction, start a new one with a better brief. If you do the same task often, save the brief that worked.
+"""
+
+[[exercises]]
+id = "brief-it-well-missing"
+prompt = "You ask: \"Summarize this report in five bullet points,\" and attach the report. The summary is accurate but useless to your manager. What was most likely missing from the brief?"
+choices = [
+  { text = "The material to work from", why = "You attached the report, so the assistant had the material." },
+  { text = "Who will read it, and what they need to decide", correct = true, why = "A report can be summarized in many accurate ways. The reader's decision tells the assistant which five points matter." },
+  { text = "A polite tone", why = "Politeness does no harm, but it doesn't tell the assistant what your manager needs." },
+]
+
+[[exercises]]
+id = "brief-it-well-follow-up"
+prompt = "The draft is good, except that it is too formal for your team. Which follow-up will help most?"
+choices = [
+  { text = "\"Rewrite it the way I'd say it to a teammate: short sentences, no 'hereby' or 'kindly'. Keep the facts.\"", correct = true, why = "It says what is wrong, what to do instead, and what must stay the same." },
+  { text = "\"Make it better.\"", why = "The assistant has to guess what bothers you, and may change the parts that were good." },
+  { text = "\"That's wrong. Try again.\"", why = "This says you're unhappy but not why, so the next draft is another guess." },
+]
+
+[[exercises]]
+id = "brief-it-well-restart"
+prompt = "After many corrections, the assistant keeps mixing in details from an earlier idea you dropped. What should you do?"
+choices = [
+  { text = "Repeat the last correction in capital letters", why = "The old idea is still in the conversation, and writing louder doesn't remove it." },
+  { text = "Accept the result, since it has had enough tries", why = "You are responsible for the result, and you already know it is wrong." },
+  { text = "Start a new conversation with a brief that includes what you've learned", correct = true, why = "A fresh start leaves the dropped idea behind, and your brief is better now than it was at first." },
+]

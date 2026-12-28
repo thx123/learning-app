@@ -1,0 +1,12 @@
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+tests
+# Nothing private belongs in an image, even if Git ignores it here.
+**/.env*
+**/*.pem
+**/*.p12
+**/*.dump*
+**/*.backup*
+**/*.sql*

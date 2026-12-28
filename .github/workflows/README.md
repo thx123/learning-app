@@ -1,8 +1,10 @@
 # .github/workflows/
 
-Each runs on pull requests and on `main`, and only when a change could affect its part.
+Each runs on pull requests and on `main`. All but `private.yml` run only when a change could affect their part.
 
 * `web.yml`: lint, types and unit tests, and one job for each browser.
+* `api.yml`: lint and tests for the API, and a start in Docker.
+* `private.yml`: the search for personal details and keys.
 * `worker.yml`: lint and tests for the Temporal worker, and the restart demo against a real Temporal server.
 
 If a check ever becomes required for merging, note that GitHub leaves a skipped workflow's checks waiting forever.

@@ -1,8 +1,19 @@
 # Learning App
 
-Learn Python by predicting, fixing and writing code, then see each idea again before you forget it.
+Learn Python and AI skills for work by working things out, not just reading.
 
-The home page opens on an exercise. From there you can go on to Python Lab, where Python runs in your browser. There is nothing to install and no account to create. Progress is saved only in your browser for now.
+* **Python Lab** runs Python in your browser and brings each idea back before you forget it. There is nothing to install and no account to create. Progress is saved only in your browser.
+* **AI skills for work** has six short lessons on choosing tasks for AI, asking well, checking the result and staying responsible for it. Anyone can read them. An account lets you answer the exercises and keeps your progress.
+
+## How it fits together
+
+```
+Browser ──► Next.js ──► FastAPI ──► Postgres
+                                       ▲
+                 Temporal and its worker (separate database)
+```
+
+The browser never calls the API itself. Next.js does, with a sign-in token that scripts in the page can't read. The web app's types are made from the API's own description, so the two can't drift apart unnoticed.
 
 ## A workflow for each learner
 
@@ -36,11 +47,11 @@ Needs Node 24 or newer, [uv](https://docs.astral.sh/uv/) and Docker.
 
 ```bash
 make setup
-make dev      # the app at http://localhost:3000, and Temporal at http://localhost:8080
+make dev      # the app at http://localhost:3000, its API at http://localhost:8000/docs, and Temporal at http://localhost:8080
 make demo     # under a minute, after the first download
 ```
 
-For the web app alone, `npm ci` and `npm run dev` are enough. `make stop` stops Temporal and keeps its data.
+For Python Lab alone, `npm ci` and `npm run dev` are enough. `make stop` stops everything in Docker and keeps the data.
 
 To talk to a workflow while `make dev` runs:
 
@@ -53,8 +64,8 @@ docker compose exec worker learner leave ada
 ## Check it
 
 ```bash
-make check                           # lint and types
-make test                            # logic and workflows
+make check                           # lint, types and a search for private details
+make test                            # logic, API and workflows
 npx playwright install               # once: the browsers
 make test-browser                    # builds the app, then tests it in three browsers and at phone size
 APP_URL=https://... make test-browser      # tests a deployed copy
@@ -67,10 +78,12 @@ APP_URL=https://... make test-browser      # tests a deployed copy
 | [`src/app/`](src/app/README.md) | The pages |
 | [`src/lib/`](src/lib/README.md) | Logic without any page in it |
 | [`public/`](public/README.md) | Files served as they are, including the copy of Python Lab |
+| [`api/`](api/README.md) | Accounts, courses and answers, in Python |
 | [`worker/`](worker/README.md) | The Temporal workflow, in Python |
 | [`temporal/`](temporal/README.md) | Setup for the local Temporal server that `compose.yaml` starts |
-| [`scripts/`](scripts/README.md) | The restart demo, and the command that updates Python Lab |
+| [`scripts/`](scripts/README.md) | The restart demo, the search for private details, and the command that updates Python Lab |
 | [`tests/`](tests/README.md) | Browser tests |
+| `.githooks/` | Runs the search for private details before each commit. `make setup` turns it on |
 | [`.github/workflows/`](.github/workflows/README.md) | CI |
 
 ## Python Lab

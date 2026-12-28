@@ -1,0 +1,40 @@
+name: API
+on:
+  push:
+    branches: [main]
+    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml"]
+  pull_request:
+    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: learning, POSTGRES_PASSWORD: learning, POSTGRES_DB: learning_app_test }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U learning" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --detach --build --wait api
+      - run: curl --fail --silent http://localhost:8000/courses/ai-at-work

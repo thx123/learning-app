@@ -1,0 +1,15 @@
+export const COURSE = "/courses/ai-at-work/";
+
+export const lessonPath = (course: string, lesson: string) => `/courses/${course}/${lesson}/`;
+
+export const signInPath = (next: string) => `/sign-in/?next=${encodeURIComponent(next)}`;
+
+// Where to go after signing in. Anyone can put an address in a link to the sign-in page, so accept
+// only pages of this app.
+export function safeNext(next: unknown): string {
+  if (typeof next !== "string" || !next.startsWith("/")) return COURSE;
+  const here = "http://here.invalid";
+  const url = URL.canParse(next, here) ? new URL(next, here) : undefined;
+  // The second check is for addresses such as /.//example.com, which become //example.com.
+  return url?.origin === here && !url.pathname.startsWith("//") ? url.pathname : COURSE;
+}

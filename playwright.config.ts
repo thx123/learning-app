@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 const deployed = process.env.APP_URL;
 const port = process.env.PORT ?? "3210";
 const local = `http://127.0.0.1:${port}`;
+const apiPort = process.env.API_PORT ?? "3211";
+const api = `http://127.0.0.1:${apiPort}`;
+const database = "postgresql+psycopg://learning:learning@127.0.0.1:5433/learning_app_browser";
 
 export default defineConfig({
   testDir: "tests",
@@ -14,7 +17,19 @@ export default defineConfig({
   use: { baseURL: deployed ?? local },
   webServer: deployed
     ? undefined
-    : { command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`, url: local, timeout: 180_000 },
+    : [
+        {
+          command: `uv run --directory api --locked ./start.sh --port ${apiPort}`,
+          url: `${api}/health`,
+          env: { DATABASE_URL: process.env.BROWSER_DATABASE_URL ?? database },
+        },
+        {
+          command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`,
+          url: local,
+          env: { API_URL: api },
+          timeout: 180_000,
+        },
+      ],
   projects: [
     { name: "chrome", use: devices["Desktop Chrome"] },
     { name: "firefox", use: devices["Desktop Firefox"] },
