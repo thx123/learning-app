@@ -13,7 +13,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, and_, delete, func, select
+from sqlalchemy import Engine, Uuid, and_, any_, delete, func, literal, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 from temporalio.client import Client
@@ -124,7 +125,9 @@ class Forwarder:
             start_signal_args=[progress],
         )
         with Session(self.engine) as db:
-            db.execute(delete(Outbox).where(Outbox.attempt_id.in_(news)))
+            # As one array, because a statement can only have 65,535 parameters.
+            sent = literal(list(news), ARRAY(Uuid))
+            db.execute(delete(Outbox).where(Outbox.attempt_id == any_(sent)))
             db.commit()
 
 

@@ -7,7 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 from temporalio.service import RPCError, RPCStatusCode
 from test_courses import ATTEMPTS, EXERCISE, FIRST, RIGHT, WRONG, choose, solve, wait
@@ -65,6 +65,10 @@ def test_the_workflow_hears_where_the_learner_stands(
         asyncio.run(forwarder.forward())
 
     first, second = db.scalars(select(Attempt).order_by(Attempt.created_at)).all()
+    days: dict[str, list[int]] = {}  # Two, if midnight fell between the answers.
+    for attempt in (first, second):
+        day = days.setdefault(str(attempt.created_at.astimezone(UTC).date()), [0, 0])
+        day[0 if attempt.score == 1 else 1] += 1
     # All of it, so that nothing personal gets in. worker/tests/test_workflow.py reads this shape.
     assert temporal.progress() == [
         {
@@ -77,7 +81,7 @@ def test_the_workflow_hears_where_the_learner_stands(
                     "reviewed_at": second.created_at.isoformat(),
                 }
             },
-            "days": {str(second.created_at.astimezone(UTC).date()): [1, 1]},
+            "days": days,
         }
     ]
     id = str(first.user_id)
@@ -176,3 +180,23 @@ def test_answers_from_before_the_outbox_are_sent_too(
     command.upgrade(alembic_config, "head")
     asyncio.run(forwarder.forward())
     assert len(temporal.sent) == 1
+
+
+def test_a_very_long_backlog_can_be_removed(
+    learner: TestClient, db: Session, temporal: Temporal, forwarder: Forwarder
+) -> None:
+    learner.post(ATTEMPTS, json=choose(RIGHT))
+    db.execute(
+        text("""
+            WITH many AS (
+                INSERT INTO attempts (user_id, exercise_id, answer, score)
+                SELECT user_id, exercise_id, answer, score FROM attempts, generate_series(1, 66000)
+                RETURNING id
+            )
+            INSERT INTO outbox SELECT id FROM many
+        """)
+    )
+    db.commit()
+    asyncio.run(forwarder.forward())
+    assert waiting(db) == 0
+    assert [progress["version"] for progress in temporal.progress()] == [66001]

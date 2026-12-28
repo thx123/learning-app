@@ -110,9 +110,10 @@ class LearnerWorkflow:
         if learner.away:
             learner.next_summary = None
         elif was_away or learner.version == 0:
-            learner.next_summary = now + SUMMARY_EVERY
+            # From the last answer, so that it comes before the learner counts as away.
+            learner.next_summary = learner.last_active + SUMMARY_EVERY
         # Everything that is due goes into the next morning's reminder, so there is one a day.
-        learner.quiet_until = reminder_after(now)
+        learner.quiet_until = max(learner.quiet_until or now, reminder_after(now))
         learner.version = progress.version
         self.changed = True
 
@@ -168,10 +169,10 @@ class LearnerWorkflow:
 
         # State changes come before each await, because a review can arrive during it.
         if now >= learner.next_summary:
-            known, missed = self.week(now)
-            learner.week_known = learner.week_missed = 0
             while learner.next_summary <= now:
                 learner.next_summary += SUMMARY_EVERY
+            known, missed = self.week(before=learner.next_summary - SUMMARY_EVERY)
+            learner.week_known = learner.week_missed = 0
             if known or missed:
                 await self.send("summary", f"This week: {known} known, {missed} missed", now)
 
@@ -188,14 +189,20 @@ class LearnerWorkflow:
         if due:
             for card in due:
                 card.reminded = True
+            if learner.days is not None:
+                # One a day, even when this one is late because the worker was down.
+                learner.quiet_until = morning_after(now, 1)
             await self.send("reminder", f"Cards to review: {len(due)}", now)
 
-    def week(self, now: datetime) -> tuple[int, int]:
-        """What was known and missed: in the last 7 whole days, or since the last summary."""
+    def week(self, before: datetime) -> tuple[int, int]:
+        """What was known and missed: in the 7 whole days before a date, or since the last summary.
+
+        The date is when the summary should go out. A late one must not count a day twice.
+        """
         learner = self.learner
         if learner.days is None:
             return learner.week_known, learner.week_missed
-        dates = [str(now.date() - timedelta(days)) for days in range(1, 8)]
+        dates = [str(before.date() - timedelta(days)) for days in range(1, 8)]
         week = [learner.days[date] for date in dates if date in learner.days]
         return sum(known for known, _ in week), sum(missed for _, missed in week)
 

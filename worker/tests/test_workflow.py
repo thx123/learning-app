@@ -261,3 +261,11 @@ async def test_the_weekly_summary_counts_whole_days(env, worker, outbox, app):
         await env.sleep(timedelta(days=2))
         summaries = [message.text for message in outbox.messages if message.kind == "summary"]
         assert summaries == ["This week: 5 known, 1 missed"]
+
+
+async def test_one_answer_gets_a_summary_before_the_nudge(env, worker, outbox, app):
+    now = await env.get_current_time() - timedelta(seconds=5)  # It took a moment to arrive.
+    async with worker():
+        await app.tell(1, now, {str(now.date()): [1, 0]}, one=app.at(1))
+        await env.sleep(timedelta(days=10))
+        assert outbox.kinds == ["reminder", "summary", "nudge"]

@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 learner=""
+email=""
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 step() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 sql() { docker compose exec -T postgres psql -U learning -d learning_app -qAt -v ON_ERROR_STOP=1 -c "$1"; }
@@ -27,8 +28,9 @@ clean_up() {
   docker compose up --detach --wait temporal forwarder >/dev/null 2>&1 || true
   if [ -n "$learner" ]; then
     docker compose exec -T worker learner leave "$learner" >/dev/null 2>&1 || true
-    sql "DELETE FROM users WHERE id = '$learner'" || true
   fi
+  # The address is random, so this can only be the learner made below.
+  if [ -n "$email" ]; then sql "DELETE FROM users WHERE email = '$email'" || true; fi
 }
 trap clean_up EXIT
 
@@ -37,11 +39,12 @@ docker compose up --detach --build --quiet-pull --wait api worker forwarder
 docker compose stop temporal forwarder
 
 step "2. A learner answers. It works without Temporal"
-email=$(docker compose exec -T api python - <<'PYTHON'
-import json, uuid
+email="$(docker compose exec -T api python -c 'import uuid; print(uuid.uuid4())')@example.com"
+docker compose exec -T api python - "$email" <<'PYTHON'
+import json, sys, uuid
 from urllib.request import Request, urlopen
 
-email = f"{uuid.uuid4()}@example.com"
+email = sys.argv[1]
 
 
 def call(path, body=None, token=""):
@@ -57,9 +60,7 @@ lesson = call(f"/courses/ai-at-work/lessons/{course['lessons'][0]['id']}", token
 exercise = lesson["exercises"][0]
 answer = {"id": str(uuid.uuid4()), "choice": exercise["choices"][0], "learner": email}
 call(f"/exercises/{exercise['id']}/attempts", answer, token)
-print(email)
 PYTHON
-)
 learner=$(sql "SELECT id FROM users WHERE email = '$email'")
 test "$(waiting)" = 1
 
