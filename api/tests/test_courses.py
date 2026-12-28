@@ -17,7 +17,7 @@ WRONG = next(choice for choice in EXERCISE.choices if not choice.correct)
 
 
 def choose(choice: ChoiceFile) -> dict[str, str]:
-    return {"id": str(uuid4()), "choice": choice.text}
+    return {"id": str(uuid4()), "choice": choice.text, "learner": "ada@example.com"}
 
 
 def solve(learner: TestClient, *lessons: LessonFile) -> None:
@@ -94,7 +94,17 @@ def test_an_answer_sent_twice_counts_once(
     assert learner.post(ATTEMPTS, json={**answer, "choice": WRONG.text}).status_code == 409
     bob = client.post("/sign-up", json={"email": "bob@example.com", "password": "bob's password"})
     headers = {"Authorization": f"Bearer {bob.json()['token']}"}
-    assert client.post(ATTEMPTS, json=answer, headers=headers).status_code == 409
+    stolen = {**answer, "learner": "bob@example.com"}
+    assert client.post(ATTEMPTS, json=stolen, headers=headers).status_code == 409
+
+
+def test_an_answer_counts_only_for_the_learner_who_saw_the_page(
+    client: TestClient, learner: TestClient, db: Session
+) -> None:
+    bob = client.post("/sign-up", json={"email": "bob@example.com", "password": "bob's password"})
+    headers = {"Authorization": f"Bearer {bob.json()['token']}"}
+    assert client.post(ATTEMPTS, json=choose(RIGHT), headers=headers).status_code == 403
+    assert db.scalars(select(Attempt)).all() == []
 
 
 def test_an_answer_means_the_same_after_the_choices_change(
@@ -157,10 +167,17 @@ def test_what_is_due_comes_first_and_leaves_once_answered(learner: TestClient, d
 
     wait(db, 1)
     assert learner.get(COURSE).json()["next"] == {"kind": "review", "exercises": 3}
-    due = learner.get(f"{COURSE}/review").json()["exercises"]
-    assert [exercise["id"] for exercise in due] == [exercise.id for exercise in FIRST.exercises]
-    assert due[0]["lesson"] == {"id": FIRST.id, "title": FIRST.title}
-    assert "correct" not in due[0] and "why" not in str(due[0]["choices"])
+    # All of it, so that nothing gives an answer away.
+    assert learner.get(f"{COURSE}/review").json()["exercises"] == [
+        {
+            "id": exercise.id,
+            "prompt": exercise.prompt,
+            "choices": [choice.text for choice in exercise.choices],
+            "solved": True,
+            "lesson": {"id": FIRST.id, "title": FIRST.title},
+        }
+        for exercise in FIRST.exercises
+    ]
 
     learner.post(ATTEMPTS, json=choose(WRONG))
     due = learner.get(f"{COURSE}/review").json()["exercises"]
@@ -191,3 +208,14 @@ def test_removed_exercises_are_not_reviewed(learner: TestClient, db: Session) ->
     save_courses(db, courses)
     assert learner.get(f"{COURSE}/review").json()["exercises"] == []
     assert learner.get(COURSE).json()["next"]["kind"] == "lesson"
+
+
+def test_what_has_waited_longest_is_reviewed_first(learner: TestClient, db: Session) -> None:
+    lessons = read_courses()[0].lessons[:3]
+    for lesson in reversed(lessons):
+        solve(learner, lesson)
+        wait(db, 1)
+    due = learner.get(f"{COURSE}/review").json()["exercises"]
+    assert [exercise["lesson"]["id"] for exercise in due[::3]] == [
+        lesson.id for lesson in reversed(lessons)
+    ]

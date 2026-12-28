@@ -36,8 +36,15 @@ def test_a_miss_starts_again_but_stays_solved() -> None:
     assert after(*known).step == 3
     missed = after(*known, (11, False))
     assert (missed.step, missed.solved) == (0, True)
-    assert after(*known, (11, False), (11.01, True)).step == 1
     assert not after((0, False)).solved
+
+
+def test_a_retry_after_a_miss_solves_it_but_counts_only_when_due() -> None:
+    missed = after((0, False))
+    for soon in (0.01, 0.6):
+        retried = after((0, False), (soon, True))
+        assert (retried.step, retried.due, retried.solved) == (0, missed.due, True)
+    assert after((0, False), (0.01, True), (1, True)).step == 1
 
 
 def test_mastery_needs_every_exercise_on_three_occasions() -> None:

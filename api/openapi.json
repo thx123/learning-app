@@ -375,12 +375,17 @@
           "choice": {
             "type": "string",
             "title": "Choice"
+          },
+          "learner": {
+            "type": "string",
+            "title": "Learner"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "choice"
+          "choice",
+          "learner"
         ],
         "title": "Answer"
       },

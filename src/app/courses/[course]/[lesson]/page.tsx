@@ -39,7 +39,7 @@ export default async function LessonPage(props: Props) {
           </p>
         )}
         {lesson.exercises.map(exercise => (
-          <Quiz key={exercise.id} exercise={exercise} page={page} canAnswer={!!learner} />
+          <Quiz key={exercise.id} exercise={exercise} page={page} learner={learner?.email} />
         ))}
       </section>
       {next ? (

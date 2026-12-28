@@ -65,7 +65,8 @@ export default async function CoursePage({ params }: Props) {
       </ol>
       {course.next && (
         <p className="hint">
-          A lesson is mastered when you have answered each question right three times in a row, on different days.
+          To master a lesson, answer each question right three times in a row. After the first time, an answer counts only when
+          the question is due for review.
         </p>
       )}
     </main>

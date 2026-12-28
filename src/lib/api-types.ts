@@ -173,6 +173,8 @@ export interface components {
             id: string;
             /** Choice */
             choice: string;
+            /** Learner */
+            learner: string;
         };
         /** CourseOut */
         CourseOut: {

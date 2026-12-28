@@ -7,11 +7,11 @@ import { answer } from "../actions";
 type Props = {
   exercise: components["schemas"]["ExerciseOut"];
   page: string;
-  canAnswer: boolean;
+  learner?: string; // Who may answer. A guest can only read.
 };
 
-export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswer }: Props) {
-  const [chosen, setChosen] = useState<components["schemas"]["Answer"]>();
+export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner }: Props) {
+  const [chosen, setChosen] = useState<{ id: string; choice: string }>();
   const [reply, setReply] = useState<Awaited<ReturnType<typeof answer>>>();
   const [pending, startTransition] = useTransition();
   const result = reply && "correct" in reply ? reply : undefined;
@@ -19,13 +19,13 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswe
   function check(event: FormEvent) {
     event.preventDefault();
     // Nothing is disabled meanwhile, because that would take the keyboard's place on the page away.
-    if (!chosen || pending) return;
-    startTransition(async () => setReply(await answer(id, chosen, page)));
+    if (!learner || !chosen || pending) return;
+    startTransition(async () => setReply(await answer(id, { ...chosen, learner }, page)));
   }
 
   return (
     <form className="exercise" onSubmit={check}>
-      <fieldset disabled={!canAnswer || result?.correct}>
+      <fieldset disabled={!learner || result?.correct}>
         <legend>{prompt}</legend>
         {choices.map(choice => (
           <label key={choice} data-result={result && choice === chosen?.choice ? (result.correct ? "right" : "wrong") : undefined}>
@@ -43,7 +43,7 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, canAnswe
           </label>
         ))}
       </fieldset>
-      {canAnswer && !result?.correct && (
+      {learner && !result?.correct && (
         <button type="submit" disabled={!chosen}>
           Check
         </button>

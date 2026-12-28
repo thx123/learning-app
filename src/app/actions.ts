@@ -59,6 +59,9 @@ export async function answer(
     return await api<Schemas["Result"]>(`/exercises/${encodeURIComponent(exercise)}/attempts`, attempt);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect(signInPath(safeNext(page)));
+    if (error instanceof ApiError && error.status === 403) {
+      return { problem: "Someone else is signed in now. Reload the page before you answer." };
+    }
     if (error instanceof ApiError && error.status === 409) {
       return { problem: "This exercise has changed. Reload the page, then answer again." };
     }

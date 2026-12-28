@@ -5,7 +5,7 @@ same as Python Lab's.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 INTERVALS = (1, 3, 7, 21)  # days
@@ -25,9 +25,10 @@ def after_answer(memory: Memory | None, right: bool, at: datetime) -> Memory:
     solved = right or (memory is not None and memory.solved)
     if not right:
         return Memory(0, wait(at, INTERVALS[0]), solved)
-    # A right answer before it is due proves little, so its date stays the same.
-    if memory and memory.step > 0 and at < memory.due:
-        return memory
+    # A right answer before it is due proves little, above all just after the reason was shown. So
+    # it can finish a lesson, but the step and the date stay the same.
+    if memory and at < memory.due:
+        return replace(memory, solved=True)
     step = min((memory.step if memory else 0) + 1, len(INTERVALS))
     return Memory(step, wait(at, INTERVALS[step - 1]), solved)
 

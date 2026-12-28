@@ -90,6 +90,8 @@ class Answer(BaseModel):
     id: UUID
     # The text and not its position, because the choices may have changed since the page was opened.
     choice: str
+    # The email that the page was opened for. Another tab may have signed in as someone else since.
+    learner: str
 
 
 class Result(BaseModel):
@@ -220,6 +222,8 @@ def read_lesson(course_id: str, lesson_id: str, db: Db, visitor: Visitor) -> Les
 
 @router.post("/exercises/{exercise_id}/attempts", status_code=status.HTTP_201_CREATED)
 def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) -> Result:
+    if answer.learner != learner.email:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Someone else is signed in now.")
     exercise = db.get(Exercise, exercise_id)
     if exercise is None or not exercise.active:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such exercise.")

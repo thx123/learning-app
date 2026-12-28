@@ -98,7 +98,7 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
   await page.goto(COURSE);
   await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   await page.goto(`${COURSE}review/`);
-  await expect(page.getByText("Nothing to review now. The next question comes back within a day.")).toBeVisible();
+  await expect(page.getByText("Nothing to review now. The next question comes back in 16 hours.")).toBeVisible();
 
   for (const [days, progress] of [
     [1, "3 of 3 solved, 67% mastered"],
@@ -119,6 +119,23 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
 test("a guest who opens the review signs in first", async ({ page }) => {
   await page.goto(`${COURSE}review/`);
   await expect(page).toHaveURL(/\/sign-in\/\?next=.*review/);
+});
+
+test("an answer isn't saved for someone who signed in later in another tab", async ({ page, context }) => {
+  await page.goto(`/sign-up/?next=${LESSON}`);
+  await signUp(page);
+  const other = await context.newPage();
+  await other.goto(COURSE);
+  await other.getByRole("button", { name: "Sign out" }).click();
+  await expect(other.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await other.goto(`/sign-up/?next=${COURSE}`);
+  await signUp(other);
+
+  await choose(page, /Turn your own project notes/);
+  await page.getByRole("button", { name: "Check" }).first().click();
+  await expect(page.getByText("Someone else is signed in now.")).toBeVisible();
+  await other.reload();
+  await expect(other.getByRole("listitem").first()).toContainText("0 of 3 solved");
 });
 
 test("scripts can't read the sign-in, and losing it leads to the sign-in page", async ({ page, context }) => {

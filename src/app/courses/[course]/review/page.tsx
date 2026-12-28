@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Review" };
 export default async function ReviewPage({ params }: PageProps<"/courses/[course]/review">) {
   const { course: id } = await params;
   const page = reviewPath(id);
-  if (!(await findLearner())) redirect(signInPath(page));
-  const { course, exercises, next_at } = await readReview(id);
+  const [{ course, exercises, next_at }, learner] = await Promise.all([readReview(id), findLearner()]);
+  if (!learner) redirect(signInPath(page));
   return (
     <main>
       <p>
@@ -28,7 +28,7 @@ export default async function ReviewPage({ params }: PageProps<"/courses/[course
       {exercises.map(({ lesson, ...exercise }) => (
         <section className="review" key={exercise.id} aria-label={exercise.prompt}>
           {/* It was solved before, but what counts here is today's answer. */}
-          <Quiz exercise={{ ...exercise, solved: false }} page={page} canAnswer />
+          <Quiz exercise={{ ...exercise, solved: false }} page={page} learner={learner.email} />
           <p>
             From the lesson <Link href={lessonPath(course.id, lesson.id)}>{lesson.title}</Link>
           </p>
