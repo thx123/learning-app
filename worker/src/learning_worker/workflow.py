@@ -14,7 +14,7 @@ from temporalio.exceptions import ActivityError
 
 with workflow.unsafe.imports_passed_through():
     from .activities import send_message
-    from .messages import Learner, Message, Review, Status
+    from .messages import Learner, Message, Progress, Review, Status
     from .schedule import Card, after_review, morning_after, reminder_after
 
 AWAY_AFTER = timedelta(days=7)
@@ -78,11 +78,7 @@ class LearnerWorkflow:
         # The same review can arrive twice, or after a newer one.
         if card and reviewed_at <= card.reviewed_at:
             return
-        if review.step is not None and review.due:
-            card = Card(review.step, reminder_after(review.due), reviewed_at)
-        else:
-            card = after_review(card, review.knew_it, reviewed_at)
-        learner.cards[review.card_id] = card
+        learner.cards[review.card_id] = after_review(card, review.knew_it, reviewed_at)
         learner.last_active = max(learner.last_active, reviewed_at)
         if learner.away and now - learner.last_active < AWAY_AFTER:
             learner.away = False
@@ -93,6 +89,31 @@ class LearnerWorkflow:
             learner.week_known += 1
         else:
             learner.week_missed += 1
+        self.changed = True
+
+    @workflow.signal
+    def record_progress(self, progress: Progress) -> None:
+        learner = self.learner
+        if progress.version < learner.version:
+            return  # A newer one came first.
+        now = self.clock.now()
+        cards = {}
+        for card_id, card in progress.cards.items():
+            due, before = reminder_after(card.due), learner.cards.get(card_id)
+            reminded = before is not None and before.reminded and before.due == due
+            cards[card_id] = Card(card.step, due, card.reviewed_at, reminded)
+        learner.cards = cards
+        learner.days = progress.days
+        learner.last_active = min(progress.last_active, now)
+        # Someone who left long ago doesn't need a nudge because the app only now tells us.
+        was_away, learner.away = learner.away, now - learner.last_active >= AWAY_AFTER
+        if learner.away:
+            learner.next_summary = None
+        elif was_away or learner.version == 0:
+            learner.next_summary = now + SUMMARY_EVERY
+        # Everything that is due goes into the next morning's reminder, so there is one a day.
+        learner.quiet_until = reminder_after(now)
+        learner.version = progress.version
         self.changed = True
 
     @workflow.signal
@@ -147,7 +168,7 @@ class LearnerWorkflow:
 
         # State changes come before each await, because a review can arrive during it.
         if now >= learner.next_summary:
-            known, missed = learner.week_known, learner.week_missed
+            known, missed = self.week(now)
             learner.week_known = learner.week_missed = 0
             while learner.next_summary <= now:
                 learner.next_summary += SUMMARY_EVERY
@@ -168,6 +189,15 @@ class LearnerWorkflow:
             for card in due:
                 card.reminded = True
             await self.send("reminder", f"Cards to review: {len(due)}", now)
+
+    def week(self, now: datetime) -> tuple[int, int]:
+        """What was known and missed: in the last 7 whole days, or since the last summary."""
+        learner = self.learner
+        if learner.days is None:
+            return learner.week_known, learner.week_missed
+        dates = [str(now.date() - timedelta(days)) for days in range(1, 8)]
+        week = [learner.days[date] for date in dates if date in learner.days]
+        return sum(known for known, _ in week), sum(missed for _, missed in week)
 
     async def send(self, kind: str, text: str, now: datetime) -> None:
         learner = self.learner

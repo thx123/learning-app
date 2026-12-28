@@ -20,10 +20,19 @@ class Review:
     card_id: str
     knew_it: bool
     reviewed_at: datetime
-    # Worked out by the app, so that a reminder never disagrees with its review page. Without them,
-    # as from the `learner` command, the workflow works them out itself.
-    step: int | None = None
-    due: datetime | None = None
+
+
+@dataclass
+class Progress:
+    """Where a learner stands, from the app. It replaces what the workflow knew.
+
+    The app works out what is due, so that a reminder never disagrees with its review page.
+    """
+
+    version: int  # Grows with every answer.
+    last_active: datetime
+    cards: dict[str, Card]
+    days: dict[str, list[int]]  # [known, missed] on each of the last days, such as "2026-12-31"
 
 
 @dataclass
@@ -54,6 +63,9 @@ class Learner:
     week_missed: int = 0
     sent: list[str] = field(default_factory=list)  # the latest messages, oldest first
     runs: int = 1
+    # From the latest Progress. A learner who only uses the `learner` command has none.
+    version: int = 0
+    days: dict[str, list[int]] | None = None
 
 
 @dataclass

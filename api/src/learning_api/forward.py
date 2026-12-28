@@ -1,32 +1,37 @@
-"""Tells each learner's workflow about their answers: `python -m learning_api.forward`.
+"""Tells each learner's workflow where they stand: `python -m learning_api.forward`.
 
 It runs beside the API, so that answering never waits for Temporal. While Temporal is down, answers
-stay in the outbox. If this stops between sending one and removing it, the answer is sent again, and
-the workflow ignores the second one.
+stay in the outbox. The workflow gets the learner's whole progress each time, not single answers, so
+it doesn't matter if a message arrives twice, late, or after many answers.
 """
 
 import asyncio
 import logging
 import os
+from collections import Counter
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import Engine, and_, delete, func, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 from temporalio.client import Client
-from temporalio.service import RPCError
+from temporalio.service import RPCError, RPCStatusCode
 
 from .db import engine
 from .mastery import remember
-from .models import Attempt, Outbox
+from .models import Attempt, Course, Exercise, Lesson, Outbox
 
 # These three belong to the worker, in worker/src/learning_worker/. Nothing is imported from there.
 WORKFLOW = "LearnerWorkflow"
-SIGNAL = "record_review"
+SIGNAL = "record_progress"
 TASK_QUEUE = "learning"
 
 PAUSE = 2  # seconds
 LONGEST_PAUSE = 30
+RETRY_ONE = 60  # when Temporal works, but refuses one learner's message
+DOWN = (RPCStatusCode.UNAVAILABLE, RPCStatusCode.DEADLINE_EXCEEDED, RPCStatusCode.CANCELLED)
 
 log = logging.getLogger(__name__)
 
@@ -40,66 +45,99 @@ async def connect() -> Client:
     )
 
 
-def describe(db: Session, attempt: Attempt) -> dict[str, Any]:
-    """The worker's `Review`. No email or answer text, because Temporal keeps what it gets."""
+def describe(db: Session, learner: UUID, now: datetime) -> dict[str, Any]:
+    """The worker's `Progress`. No email or answer text, because Temporal keeps what it gets."""
+    in_use = and_(Exercise.active, Lesson.active, Course.active)
     answers = db.execute(
-        select(Attempt.exercise_id, Attempt.score == 1, Attempt.created_at)
-        .where(
-            Attempt.user_id == attempt.user_id,
-            Attempt.exercise_id == attempt.exercise_id,
-            Attempt.created_at <= attempt.created_at,
-        )
+        select(Attempt.exercise_id, Attempt.score == 1, Attempt.created_at, in_use)
+        .join(Exercise, Exercise.id == Attempt.exercise_id)
+        .join(Lesson, Lesson.id == Exercise.lesson_id)
+        .join(Course, Course.id == Lesson.course_id)
+        .where(Attempt.user_id == learner)
         .order_by(Attempt.created_at)
+    ).all()
+    memories = remember((exercise, right, at) for exercise, right, at, used in answers if used)
+    answered = {exercise: at for exercise, _, at, _ in answers}
+    recent = Counter(
+        (at.astimezone(UTC).date().isoformat(), right)
+        for _, right, at, _ in answers
+        if at > now - timedelta(days=14)
     )
-    memory = remember((exercise, right, at) for exercise, right, at in answers)[attempt.exercise_id]
     return {
-        "card_id": attempt.exercise_id,
-        "knew_it": attempt.score == 1,
-        "reviewed_at": attempt.created_at.isoformat(),
-        "step": memory.step,
-        "due": memory.due.isoformat(),
+        "version": len(answers),  # Only ever grows, because answers are never removed.
+        "last_active": answers[-1][2].isoformat(),
+        "cards": {
+            exercise: {
+                "step": memory.step,
+                "due": memory.due.isoformat(),
+                "reviewed_at": answered[exercise].isoformat(),
+            }
+            for exercise, memory in memories.items()
+        },
+        "days": {day: [recent[day, True], recent[day, False]] for day, _ in recent},
     }
 
 
-async def forward_one(db: Session, client: Client) -> bool:
-    """Sends the oldest answer in the outbox. False if there is none."""
-    oldest = (
-        select(Outbox, Attempt)
-        .join(Attempt, Attempt.id == Outbox.attempt_id)
-        .order_by(Attempt.created_at)
-        .limit(1)
-        .with_for_update(of=Outbox)  # Two of these processes must not send in a different order.
-    )
-    row = db.execute(oldest).first()
-    if row is None:
-        return False
-    waiting, attempt = row
-    learner = str(attempt.user_id)
-    await client.start_workflow(  # Starts it only if this learner has none yet.
-        WORKFLOW,
-        {"learner_id": learner},
-        id=f"learner/{learner}",
-        task_queue=TASK_QUEUE,
-        start_signal=SIGNAL,
-        start_signal_args=[describe(db, attempt)],
-    )
-    db.delete(waiting)
-    db.commit()
-    return True
+class Forwarder:
+    def __init__(self, engine: Engine, client: Client) -> None:
+        self.engine = engine
+        self.client = client
+        self.retry_at: dict[UUID, datetime] = {}
+
+    async def forward(self) -> None:
+        """Tells every workflow that has news. Raises if Temporal is down."""
+        with Session(self.engine) as db:
+            waiting = db.scalars(
+                select(Attempt.user_id)
+                .join(Outbox, Outbox.attempt_id == Attempt.id)
+                .group_by(Attempt.user_id)
+                .order_by(func.min(Attempt.created_at))
+            ).all()
+        for learner in waiting:
+            if self.retry_at.get(learner, datetime.min.replace(tzinfo=UTC)) > datetime.now(UTC):
+                continue
+            try:
+                await self.tell(learner)
+                self.retry_at.pop(learner, None)
+            except RPCError as error:
+                if error.status in DOWN:
+                    raise
+                # The others must not wait for this one.
+                self.retry_at[learner] = datetime.now(UTC) + timedelta(seconds=RETRY_ONE)
+                log.error("Could not tell the workflow of %s: %s", learner, error)
+
+    async def tell(self, learner: UUID) -> None:
+        with Session(self.engine) as db:
+            # Read these first. An answer that is saved from here on stays in the outbox.
+            news = db.scalars(
+                select(Outbox.attempt_id).join(Attempt).where(Attempt.user_id == learner)
+            ).all()
+            if not news:
+                return
+            progress = describe(db, learner, datetime.now(UTC))
+        await self.client.start_workflow(  # Starts it only if this learner has none yet.
+            WORKFLOW,
+            {"learner_id": str(learner)},
+            id=f"learner/{learner}",
+            task_queue=TASK_QUEUE,
+            start_signal=SIGNAL,
+            start_signal_args=[progress],
+        )
+        with Session(self.engine) as db:
+            db.execute(delete(Outbox).where(Outbox.attempt_id.in_(news)))
+            db.commit()
 
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    client: Client | None = None
+    forwarder: Forwarder | None = None
     pause = PAUSE
     while True:
         try:
-            client = client or await connect()
-            with Session(engine) as db:
-                while await forward_one(db, client):
-                    pass
+            forwarder = forwarder or Forwarder(engine, await connect())
+            await forwarder.forward()
             pause = PAUSE
-        except (RPCError, RuntimeError, OperationalError) as error:  # Client.connect: RuntimeError
+        except (RPCError, RuntimeError, DBAPIError) as error:  # RuntimeError: could not connect
             pause = min(pause * 2, LONGEST_PAUSE)
             log.warning("Trying again in %s seconds: %s", pause, str(error).partition("\n")[0])
         await asyncio.sleep(pause)

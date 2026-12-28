@@ -53,7 +53,7 @@ test-worker:
 test-browser: database ## Test the built web app in every browser
 	npm run test:browser
 
-check-reminders: ## Check the way from an answer to its reminder, with Temporal down at first
+check-reminders: ## Check that an answer reaches its workflow, even if Temporal was down
 	./scripts/check-reminders.sh
 
 demo: ## Show a workflow surviving the loss of everything but its database

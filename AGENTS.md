@@ -43,7 +43,7 @@ Rules for the workflow:
 
 * The app's tables hold what the learner did. The workflow decides what happens next. Temporal's own database is separate, and the app never reads it.
 * Learning must keep working when Temporal is down. The app saves first, in the answer and `outbox` together, and `forward.py` catches up later.
-* The app says when an exercise is due (`mastery.py`). The workflow only decides when to send something about it.
+* The app sends the learner's whole progress with a version, never single answers. It says when an exercise is due (`mastery.py`). The workflow only decides when to send something about it.
 * Temporal keeps what it gets for years. Send ids, results and times, never an email address or a learner's words.
 * Workflows that are already running must survive every change to the code. `worker/tests/test_replay.py` checks this. If it fails, put the change behind `workflow.patched()`; never replace the saved history.
 

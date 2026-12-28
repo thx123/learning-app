@@ -17,9 +17,9 @@ The browser never calls the API itself. Next.js does, with a sign-in token that 
 
 ## A workflow for each learner
 
-Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. A small process, the forwarder, tells it about each answer in "AI skills for work".
+Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. A small process, the forwarder, tells it about answers in "AI skills for work".
 
-Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder sends it on, and keeps trying while Temporal is down (`make check-reminders` shows it). Temporal gets a learner's id and results, but no email address.
+Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder then sends where the learner stands, not the single answer, so nothing goes wrong if a message comes twice or late. It keeps trying while Temporal is down (`make check-reminders` shows it). Temporal gets a learner's id and results, but no email address.
 
 The workflow waits for whichever comes first: a review by the learner, or the next thing to do for them.
 
@@ -39,7 +39,7 @@ How it copes with years:
 | A history can't grow forever | The workflow moves its state to a fresh run every 10,000 events |
 | The code changes while workflows run | Tests replay saved histories against the new code |
 | Nobody can wait a year for a test | Temporal's test server skips the waiting: [a year of study](worker/tests/test_workflow.py) takes seconds |
-| A message arrives twice, late or out of order | A review counts once, at the time when it happened |
+| A message arrives twice, late or out of order | Each one holds the whole progress and a version, and an older one is ignored |
 
 For reminders alone, a table and a scheduled job would do. A workflow earns its place when each learner has several waits, retries and branches, and you want to see exactly what happened.
 

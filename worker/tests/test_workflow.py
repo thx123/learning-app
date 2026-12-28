@@ -2,6 +2,8 @@
 
 from datetime import timedelta
 
+import pytest
+
 from learning_worker.cli import review
 from learning_worker.messages import TASK_QUEUE, Learner, workflow_id
 from learning_worker.workflow import LearnerWorkflow
@@ -141,30 +143,121 @@ async def test_leaving_ends_the_workflow(env, worker):
         assert (await visit.handle.result()).waiting_for == "nothing: the learner left"
 
 
-async def test_the_app_says_when_an_exercise_is_due(env, worker, outbox):
-    # What api/src/learning_api/forward.py sends. Its test_forward.py checks the same shape.
+# What api/src/learning_api/forward.py sends. Its test_forward.py checks the same shape.
+class App:
+    def __init__(self, env, now):
+        self.env = env
+        self.today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        self.handle = env.client.get_workflow_handle_for(LearnerWorkflow.run, workflow_id("ada"))
+
+    def at(self, day, hour=12, minute=0):
+        """A time, counted from the start of today. Noon is far from the reminders at 8."""
+        return self.today + timedelta(days=day, hours=hour, minutes=minute)
+
+    async def tell(self, version, last_active, days=None, **due):
+        cards = {
+            name: {"step": 1, "due": at.isoformat(), "reviewed_at": last_active.isoformat()}
+            for name, at in due.items()
+        }
+        await self.env.client.start_workflow(
+            "LearnerWorkflow",
+            {"learner_id": "ada"},
+            id="learner/ada",
+            task_queue=TASK_QUEUE,
+            start_signal="record_progress",
+            start_signal_args=[
+                {
+                    "version": version,
+                    "last_active": last_active.isoformat(),
+                    "cards": cards,
+                    "days": days or {},
+                }
+            ],
+        )
+
+    async def status(self):
+        return await self.handle.query(LearnerWorkflow.status)
+
+    def key(self, kind, day):
+        return f"ada/{kind}/{self.at(day).date()}"
+
+
+@pytest.fixture
+async def app(env):
+    return App(env, await env.get_current_time())
+
+
+def reminders(outbox):
+    return [
+        (message.key, message.text) for message in outbox.messages if message.kind == "reminder"
+    ]
+
+
+async def test_what_the_app_says_is_due_shares_one_morning_reminder(env, worker, outbox, app):
     now = await env.get_current_time()
-    minute = timedelta(minutes=1)
     async with worker():
-        for index, exercise in enumerate(("one", "two")):
-            review = {
-                "card_id": exercise,
-                "knew_it": True,
-                "reviewed_at": (now + index * minute).isoformat(),
-                "step": 2,
-                "due": (now + timedelta(days=3) + index * minute).isoformat(),
-            }
-            handle = await env.client.start_workflow(
-                "LearnerWorkflow",
-                {"learner_id": "ada"},
-                id="learner/ada",
-                task_queue=TASK_QUEUE,
-                start_signal="record_review",
-                start_signal_args=[review],
-            )
-        await env.sleep(timedelta(days=2, hours=23))
+        await app.tell(2, now, one=app.at(2), two=app.at(2, 13))
+        await env.sleep(timedelta(days=5))
+        assert reminders(outbox) == [(app.key("reminder", 3), "Cards to review: 2")]
+
+
+async def test_a_backlog_gets_one_reminder_the_next_morning(env, worker, outbox, app):
+    now = await env.get_current_time()
+    async with worker():
+        await app.tell(3, now - timedelta(days=2), one=app.at(-1), two=app.at(-1, 13))
+        await app.tell(4, now - timedelta(days=1), one=app.at(-1), two=app.at(-1, 13))
+        await env.sleep(timedelta(minutes=1))
+        early = len(reminders(outbox))  # 0, unless it is just now 8 in the morning.
+        await env.sleep(timedelta(days=3))
+        assert [text for _, text in reminders(outbox)] == ["Cards to review: 2"]
+        assert early == 0 or now.hour == 7
+
+
+async def test_a_reminder_is_not_repeated_when_another_card_changes(env, worker, outbox, app):
+    now = await env.get_current_time()
+    async with worker():
+        await app.tell(2, now, one=app.at(1), two=app.at(1))
+        await env.sleep(timedelta(days=3))
+        assert len(reminders(outbox)) == 1
+        await app.tell(3, await env.get_current_time(), one=app.at(1), two=app.at(5))
+        await env.sleep(timedelta(days=5))
+        assert reminders(outbox)[1:] == [(app.key("reminder", 6), "Cards to review: 1")]
+
+
+async def test_late_and_repeated_progress_changes_nothing(env, worker, outbox, app):
+    now = await env.get_current_time()
+    async with worker():
+        for version in (5, 5, 4):
+            await app.tell(version, now, one=app.at(version))
+        assert (await app.status()).cards["one"].due == app.at(6, 8)
+        await env.sleep(timedelta(days=6, hours=12))
+        assert reminders(outbox) == [(app.key("reminder", 6), "Cards to review: 1")]
+
+
+async def test_someone_who_left_before_the_app_was_connected_is_left_alone(
+    env, worker, outbox, app
+):
+    now = await env.get_current_time()
+    async with worker():
+        await app.tell(1, now - timedelta(days=30), one=app.at(-29))
+        await env.sleep(timedelta(days=30))
+        assert (await app.status()).away
         assert outbox.messages == []
-        await env.sleep(timedelta(days=1, hours=2))
-        assert [message.text for message in outbox.messages] == ["Cards to review: 2"]
-        status = await handle.query(LearnerWorkflow.status)
-        assert status.cards["one"].step == 2
+
+        await app.tell(2, await env.get_current_time(), one=app.at(33))
+        assert not (await app.status()).away
+        await env.sleep(timedelta(days=5))
+        assert reminders(outbox) == [(app.key("reminder", 34), "Cards to review: 1")]
+
+
+async def test_the_weekly_summary_counts_whole_days(env, worker, outbox, app):
+    now = await env.get_current_time()
+    days = {str(app.at(day).date()): counts for day, counts in ((-1, [9, 9]), (0, [2, 1]))}
+    async with worker():
+        await app.tell(21, now, days, one=app.at(20))
+        await env.sleep(timedelta(days=6))
+        days[str(app.at(6).date())] = [3, 0]
+        await app.tell(24, await env.get_current_time(), days, one=app.at(20))
+        await env.sleep(timedelta(days=2))
+        summaries = [message.text for message in outbox.messages if message.kind == "summary"]
+        assert summaries == ["This week: 5 known, 1 missed"]
