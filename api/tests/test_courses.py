@@ -1,11 +1,12 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from learning_api.models import Attempt, Exercise
+from learning_api.models import Attempt, Course, Exercise, Lesson
 from learning_api.sync import ChoiceFile, LessonFile, read_courses, save_courses
 
 COURSE = "/courses/ai-at-work"
@@ -143,6 +144,52 @@ def test_removed_content_disappears_but_its_answers_stay(learner: TestClient, db
     save_courses(db, read_courses())
     assert learner.get(COURSE).json()["lessons"][0]["solved"] == 1
     assert db.get(Exercise, EXERCISE.id, populate_existing=True).active
+
+
+def add_course(db: Session, course: str, lesson: str, exercise: str) -> None:
+    """A course that isn't in the files."""
+    db.add(Course(id=course, title="Knots", summary="Tie them"))
+    db.flush()
+    db.add(Lesson(id=lesson, course_id=course, position=0, title="Bowline", summary="", body=""))
+    db.flush()
+    choices = [{"text": "Yes", "why": "It holds", "correct": True}]
+    db.add(
+        Exercise(
+            id=exercise, lesson_id=lesson, position=0, prompt="Safe?", spec={"choices": choices}
+        )
+    )
+    db.commit()
+
+
+def test_updating_from_files_leaves_other_courses_alone(client: TestClient, db: Session) -> None:
+    add_course(db, "knots", "bowline", "bowline-safe")
+    before = client.get("/courses/knots/lessons/bowline").json()
+    assert [exercise["id"] for exercise in before["exercises"]] == ["bowline-safe"]
+
+    courses = read_courses()
+    courses[0].id = "renamed"  # The old course disappears from the files.
+    save_courses(db, courses)
+    assert client.get(COURSE).status_code == 404
+    assert client.get("/courses/knots/lessons/bowline").json() == before
+
+
+@pytest.mark.parametrize("taken", ["course", "lesson", "exercise"])
+def test_files_cannot_take_over_another_course(client: TestClient, db: Session, taken: str) -> None:
+    add_course(db, "knots", "bowline", "bowline-safe")
+    before = client.get("/courses/knots/lessons/bowline").json()
+    courses = read_courses()
+    match taken:
+        case "course":
+            courses[0].id = "knots"
+        case "lesson":
+            courses[0].lessons[0].id = "bowline"
+        case "exercise":
+            courses[0].lessons[0].exercises[0].id = "bowline-safe"
+    with pytest.raises(ValueError, match="isn't in the files"):
+        save_courses(db, courses)
+    db.rollback()
+    assert client.get("/courses/knots/lessons/bowline").json() == before
+    assert client.get(COURSE).status_code == 200
 
 
 def test_the_next_step_is_the_first_unfinished_lesson(learner: TestClient) -> None:

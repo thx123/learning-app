@@ -32,8 +32,8 @@ class SignIn(Base):
     expires_at: Mapped[datetime]
 
 
-# Courses are written in content/ and copied here by sync.py. What disappears from the files becomes
-# inactive instead of being deleted, because learners' answers refer to it.
+# sync.py copies the courses in content/ here, and changes no others. What disappears from the files
+# becomes inactive instead of being deleted, because learners' answers refer to it.
 
 
 class Course(Base):
@@ -43,6 +43,7 @@ class Course(Base):
     title: Mapped[str]
     summary: Mapped[str]
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+    from_files: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class Lesson(Base):
