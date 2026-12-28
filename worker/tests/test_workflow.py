@@ -71,7 +71,7 @@ async def test_a_learner_who_returns_is_not_reminded_until_the_next_day(env, wor
         await visit.review("sets")
         await visit.env.sleep(timedelta(minutes=5))
         assert outbox.messages == []
-        await visit.days(1)
+        await visit.days(2)  # Early in the day, the next day's reminder is over 24 hours away.
         assert [message.text for message in outbox.messages] == ["Cards to review: 2"]
 
 
