@@ -1,6 +1,6 @@
 id = "choose-the-task"
 title = "Choose the right task"
-summary = "Tell apart the work AI speeds up and the work it quietly gets wrong."
+summary = "Which tasks to give to AI, and which to do yourself."
 body = """
 An AI assistant writes text that is likely to fit your request. That makes it quick at some work and unreliable at other work, and it sounds equally sure of itself in both.
 

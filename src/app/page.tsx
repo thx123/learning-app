@@ -16,7 +16,7 @@ export default function Home() {
     <main>
       <header>
         <h1>Learning App</h1>
-        <p>Learn Python and AI skills for work by working things out, not just reading.</p>
+        <p>Practice Python, and learn how to use AI at work.</p>
       </header>
       <FirstExercise exercise={firstExercise()} />
       <section aria-labelledby="lab">
@@ -33,7 +33,7 @@ export default function Home() {
       </section>
       <section aria-labelledby="ai">
         <h2 id="ai">AI skills for work</h2>
-        <p>Choose the right tasks for AI, ask well, and check what comes back. Free to read; an account keeps your answers.</p>
+        <p>Six short lessons on when to use AI, how to tell it what you need, and how to catch its mistakes. Free to read. Create an account to save your answers.</p>
         {/* Preloading would ask the API for the course on every visit to this page. */}
         <Link className="next" href={COURSE} prefetch={false}>
           See the lessons

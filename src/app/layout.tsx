@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Learning App", template: "%s | Learning App" },
-  description: "Learn Python and AI skills for work by predicting, choosing and fixing, not just reading.",
+  description: "Practice Python, and learn how to use AI at work.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
