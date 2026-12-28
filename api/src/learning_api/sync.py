@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .db import engine
@@ -86,11 +86,36 @@ def read_courses(folder: Path = CONTENT) -> list[CourseFile]:
     return courses
 
 
+def check_ids_are_free(db: Session, courses: list[CourseFile]) -> None:
+    """Saving under an id that another course uses would take over its content and its answers."""
+    lessons = [lesson for course in courses for lesson in course.lessons]
+    exercises = [exercise.id for lesson in lessons for exercise in lesson.exercises]
+    others = select(Course.id).where(~Course.from_files)
+    other_lessons = select(Lesson.id).where(Lesson.course_id.in_(others))
+    for used in (
+        others.where(Course.id.in_([course.id for course in courses])),
+        other_lessons.where(Lesson.id.in_([lesson.id for lesson in lessons])),
+        select(Exercise.id).where(
+            Exercise.lesson_id.in_(other_lessons), Exercise.id.in_(exercises)
+        ),
+    ):
+        if taken := db.scalars(used).all():
+            raise ValueError(
+                f"Used by a course that isn't in the files: {', '.join(sorted(taken))}"
+            )
+
+
 def save_courses(db: Session, courses: list[CourseFile]) -> None:
-    for table in (Course, Lesson, Exercise):
-        db.execute(update(table).values(active=False))
+    """Makes the courses from files match these. Leaves every other course as it is."""
+    check_ids_are_free(db, courses)
+    ours = select(Course.id).where(Course.from_files)
+    our_lessons = select(Lesson.id).where(Lesson.course_id.in_(ours))
+    db.execute(update(Exercise).where(Exercise.lesson_id.in_(our_lessons)).values(active=False))
+    db.execute(update(Lesson).where(Lesson.course_id.in_(ours)).values(active=False))
+    db.execute(update(Course).where(Course.from_files).values(active=False))
     for course in courses:
-        db.merge(Course(id=course.id, title=course.title, summary=course.summary, active=True))
+        fields = course.model_dump(exclude={"lessons"})
+        db.merge(Course(**fields, active=True, from_files=True))
         db.flush()
         for position, lesson in enumerate(course.lessons):
             fields = lesson.model_dump(exclude={"exercises"})
