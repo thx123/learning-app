@@ -2,9 +2,9 @@ name: Worker
 on:
   push:
     branches: [main]
-    paths: ["worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", ".github/workflows/worker.yml"]
   pull_request:
-    paths: ["worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", ".github/workflows/worker.yml"]
+    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", ".github/workflows/worker.yml"]
 
 permissions:
   contents: read
@@ -31,3 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./scripts/restart-demo.sh
+
+  reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/check-reminders.sh

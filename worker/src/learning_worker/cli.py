@@ -1,4 +1,4 @@
-"""Stands in for the web app until it is connected: learner review | status | leave"""
+"""Tries a workflow without the web app: learner review | status | leave"""
 
 import argparse
 import asyncio

@@ -7,7 +7,7 @@ A public web app for learning Python and AI skills for work. Next.js (App Router
 * This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` before using one of its features.
 * Import `src/lib/lab.ts` only in server code. It loads every topic.
 * `trailingSlash` in `next.config.ts` keeps the lab's relative links working. `/python/` breaks without it.
-* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too.
+* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too. After a change to `worker/` or `forward.py`, run `make check-reminders`.
 
 ## Build tools
 
@@ -25,9 +25,10 @@ The steps are:
 2. One learning workflow, run locally: Temporal and Postgres in Docker Compose, a Python worker, and a test that simulates a year. (Built.)
 3. Accounts, and the course "AI skills for work" with multiple-choice exercises: FastAPI with its own Postgres database. (Built.)
 4. Mastery for each lesson, and what to do next: a review or a lesson. (Built.)
-5. The learner workflow connected to the course, with a timeline that shows what it has done and what it is waiting for.
-6. Deployment, and a page on how it is built.
-7. An AI tutor whose exercises are checked by a second workflow, with evals.
+5. The learner workflow connected to the course, so that it knows when reviews are due. (Built. Messages only go to the log.)
+6. A timeline that shows what each workflow has done and what it is waiting for.
+7. Deployment, and a page on how it is built.
+8. An AI tutor whose exercises are checked by a second workflow, with evals.
 
 Rules for the API:
 
@@ -41,7 +42,9 @@ Rules for the API:
 Rules for the workflow:
 
 * The app's tables hold what the learner did. The workflow decides what happens next. Temporal's own database is separate, and the app never reads it.
-* Learning must keep working when Temporal is down. The app saves first, and the workflow catches up later.
+* Learning must keep working when Temporal is down. The app saves first, in the answer and `outbox` together, and `forward.py` catches up later.
+* The app sends the learner's whole progress with a version, never single answers. It says when an exercise is due (`mastery.py`). The workflow only decides when to send something about it.
+* Temporal keeps what it gets for years. Send ids, results and times, never an email address or a learner's words.
 * Workflows that are already running must survive every change to the code. `worker/tests/test_replay.py` checks this. If it fails, put the change behind `workflow.patched()`; never replace the saved history.
 
 <!-- BEGIN:nextjs-agent-rules -->

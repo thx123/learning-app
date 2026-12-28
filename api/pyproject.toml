@@ -9,6 +9,7 @@ dependencies = [
     "fastapi==0.168.3",
     "psycopg[binary]==3.3.10",
     "sqlalchemy==2.1.10",
+    "temporalio==1.38.0",
     "uvicorn==0.58.0",
 ]
 

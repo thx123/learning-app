@@ -1,4 +1,4 @@
-# Temporal, the database, the worker and the API, on this computer only. For development: the password is
+# Temporal, the database, the worker, the API and its forwarder, on this computer only. For development: the password is
 # not a secret, and nothing here checks who connects.
 name: learning-app
 
@@ -81,6 +81,16 @@ services:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health')"]
       interval: 2s
       retries: 30
+    restart: unless-stopped
+
+  # Tells the workflows about answers. It waits for Temporal itself, so the API doesn't have to.
+  forwarder:
+    build: ./api
+    command: ["python", "-m", "learning_api.forward"]
+    depends_on: { api: { condition: service_healthy } } # The API updates the tables first.
+    environment:
+      DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app"
+      TEMPORAL_ADDRESS: "temporal:7233"
     restart: unless-stopped
 
 volumes:

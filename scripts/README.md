@@ -4,4 +4,6 @@
 
 `restart-demo.sh` (`make demo`) shows a workflow surviving the loss of every container. CI runs it too.
 
+`check-reminders.sh` (`make check-reminders`) answers an exercise while Temporal is down, then checks that it reaches the workflow once Temporal is back. CI runs it too.
+
 `check-private.sh` (`make check-private`) looks for email addresses, keys and your own private terms in what Git is about to make public. `check-private.test.sh` tests it.

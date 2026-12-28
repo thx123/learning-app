@@ -90,3 +90,13 @@ class Attempt(Base):
     answer: Mapped[dict[str, Any]]
     score: Mapped[float]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Outbox(Base):
+    """An answer that the learner's workflow hasn't heard about yet. forward.py removes it."""
+
+    __tablename__ = "outbox"
+
+    attempt_id: Mapped[UUID] = mapped_column(
+        ForeignKey("attempts.id", ondelete="CASCADE"), primary_key=True
+    )
