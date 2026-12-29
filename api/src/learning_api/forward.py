@@ -1,6 +1,7 @@
 """Tells the workflows what happened in the app: `python -m learning_api.forward`.
 
-A learner's workflow hears where they stand, and a drafting workflow what the editor wants.
+A learner's workflow hears where they stand, and a drafting workflow what the editor wants. It also
+deletes the spaces of guests whose time is over, once their workflows know.
 
 It runs beside the API, so that answering never waits for Temporal. While Temporal is down, answers
 stay in the outbox. The workflow gets the learner's whole progress each time, not single answers, so
@@ -24,6 +25,7 @@ from temporalio.common import WorkflowIDReusePolicy
 from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError, RPCStatusCode
 
+from . import demo
 from .db import engine
 from .mastery import remember
 from .models import Attempt, Course, Exercise, Lesson, Outbox, Suggestion
@@ -177,6 +179,8 @@ async def main() -> None:
     pause = PAUSE
     while True:
         try:
+            with Session(engine) as db:  # Even while Temporal is down.
+                demo.clean_up(db)
             forwarder = forwarder or Forwarder(engine, await connect())
             await forwarder.forward()
             pause = PAUSE

@@ -155,7 +155,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/courses/{course_id}": {
@@ -1118,6 +1123,91 @@
         }
       }
     },
+    "/demo/{code}": {
+      "get": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Read Link",
+        "description": "Only looks, because a chat app that shows a preview of the link opens it too.",
+        "operationId": "read_link_demo__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/{code}/start": {
+      "post": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Start",
+        "operationId": "start_demo__code__start_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1420,6 +1510,24 @@
           "approve"
         ],
         "title": "Decision"
+      },
+      "DemoOut": {
+        "properties": {
+          "is_open": {
+            "type": "boolean",
+            "title": "Is Open"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_open",
+          "days"
+        ],
+        "title": "DemoOut"
       },
       "Difference": {
         "properties": {
@@ -1830,12 +1938,25 @@
           "editor": {
             "type": "boolean",
             "title": "Editor"
+          },
+          "guest_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guest Until"
           }
         },
         "type": "object",
         "required": [
           "email",
-          "editor"
+          "editor",
+          "guest_until"
         ],
         "title": "Me"
       },
@@ -2149,6 +2270,23 @@
           "flag"
         ],
         "title": "SentenceOut"
+      },
+      "Started": {
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/Token"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "course_id"
+        ],
+        "title": "Started"
       },
       "Step": {
         "properties": {

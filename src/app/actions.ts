@@ -3,23 +3,23 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, ApiError, SESSION, type Schemas } from "../lib/api";
-import { COURSE, safeNext, signInPath } from "../lib/paths";
+import { COURSE, draftPath, safeNext, signInPath } from "../lib/paths";
 
 export type AccountState = { email?: string; problem?: string };
+
+async function keepSignIn({ token, expires_at }: Schemas["Token"]) {
+  (await cookies()).set(SESSION, token, {
+    expires: new Date(expires_at),
+    httpOnly: true,
+    sameSite: "lax",
+    secure: (await headers()).get("x-forwarded-proto") === "https",
+  });
+}
 
 async function openAccount(path: "/sign-in" | "/sign-up", form: FormData): Promise<AccountState> {
   const email = String(form.get("email") ?? "");
   try {
-    const { token, expires_at } = await api<Schemas["Token"]>(path, {
-      email,
-      password: String(form.get("password") ?? ""),
-    });
-    (await cookies()).set(SESSION, token, {
-      expires: new Date(expires_at),
-      httpOnly: true,
-      sameSite: "lax",
-      secure: (await headers()).get("x-forwarded-proto") === "https",
-    });
+    await keepSignIn(await api<Schemas["Token"]>(path, { email, password: String(form.get("password") ?? "") }));
   } catch (error) {
     return { email, problem: explain(error) };
   }
@@ -38,6 +38,17 @@ export async function signIn(_: AccountState, form: FormData) {
 
 export async function signUp(_: AccountState, form: FormData) {
   return openAccount("/sign-up", form);
+}
+
+export async function startDemo(code: string): Promise<{ problem?: string }> {
+  let started: Schemas["Started"];
+  try {
+    started = await api<Schemas["Started"]>(`/demo/${encodeURIComponent(code)}/start`, {});
+  } catch (error) {
+    return { problem: error instanceof ApiError ? error.message : "That didn't work. Try again in a moment." };
+  }
+  await keepSignIn(started.token);
+  redirect(draftPath(started.course_id));
 }
 
 export async function signOut() {

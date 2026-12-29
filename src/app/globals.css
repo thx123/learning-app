@@ -180,6 +180,10 @@ footer {
   margin: 0;
   padding-left: 1.5rem;
 }
+.lessons + form,
+.lessons + p {
+  margin-top: 1.75rem;
+}
 .lessons a {
   font-weight: 600;
 }

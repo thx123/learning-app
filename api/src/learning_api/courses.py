@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
@@ -146,9 +146,16 @@ def show(exercise: Exercise, memories: dict[str, Memory]) -> ExerciseOut:
     )
 
 
-def lessons_of(db: Db, course_id: str) -> tuple[Course, list[Lesson]]:
+def can_see(course: Course, visitor: User | None) -> bool:
+    """A guest's own courses are for that guest alone."""
+    if course.space_id and (visitor is None or visitor.space_id != course.space_id):
+        return False
+    return course.active
+
+
+def lessons_of(db: Db, course_id: str, visitor: User | None) -> tuple[Course, list[Lesson]]:
     course = db.get(Course, course_id)
-    if course is None or not course.active:
+    if course is None or not can_see(course, visitor):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such course.")
     lessons = db.scalars(
         select(Lesson)
@@ -160,12 +167,15 @@ def lessons_of(db: Db, course_id: str) -> tuple[Course, list[Lesson]]:
 
 
 @router.get("/courses")
-def list_courses(db: Db) -> list[CourseLink]:
+def list_courses(db: Db, visitor: Visitor) -> list[CourseLink]:
     """The courses from files first, then the ones written in the app."""
     found = db.execute(
         select(Course.id, Course.title, Course.summary, func.count(Lesson.id))
         .join(Lesson, and_(Lesson.course_id == Course.id, Lesson.active))
-        .where(Course.active)
+        .where(
+            Course.active,
+            or_(Course.space_id.is_(None), Course.space_id == (visitor and visitor.space_id)),
+        )
         .group_by(Course.id)
         .order_by(Course.from_files.desc(), Course.title, Course.id)
     )
@@ -177,7 +187,7 @@ def list_courses(db: Db) -> list[CourseLink]:
 
 @router.get("/courses/{course_id}")
 def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
-    course, lessons = lessons_of(db, course_id)
+    course, lessons = lessons_of(db, course_id, visitor)
     memories = memories_of(db, visitor, lessons)
     return CourseOut(
         id=course.id,
@@ -201,7 +211,7 @@ def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
 @router.get("/courses/{course_id}/review")
 def read_review(course_id: str, db: Db, learner: Learner) -> ReviewOut:
     """The exercises that are due, starting with the one that has waited longest."""
-    course, lessons = lessons_of(db, course_id)
+    course, lessons = lessons_of(db, course_id, learner)
     memories = memories_of(db, learner, lessons)
     now = datetime.now(UTC)
     due = [
@@ -226,7 +236,7 @@ def read_review(course_id: str, db: Db, learner: Learner) -> ReviewOut:
 
 @router.get("/courses/{course_id}/lessons/{lesson_id}")
 def read_lesson(course_id: str, lesson_id: str, db: Db, visitor: Visitor) -> LessonOut:
-    course, lessons = lessons_of(db, course_id)
+    course, lessons = lessons_of(db, course_id, visitor)
     index = next((i for i, lesson in enumerate(lessons) if lesson.id == lesson_id), None)
     if index is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such lesson.")
@@ -248,7 +258,8 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
     if answer.learner != learner.email:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Someone else is signed in now.")
     exercise = db.get(Exercise, exercise_id)
-    if exercise is None or not exercise.active:
+    course = db.scalar(select(Course).join(Lesson).join(Exercise).where(Exercise.id == exercise_id))
+    if exercise is None or not exercise.active or course is None or not can_see(course, learner):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such exercise.")
     chosen = next((c for c in exercise.spec["choices"] if c["text"] == answer.choice), None)
     if chosen is None:
@@ -265,7 +276,8 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
         .on_conflict_do_nothing(index_elements=[Attempt.id])
         .returning(Attempt.id)
     )
-    if added:  # Saved together, so that no answer is ever lost on its way to the workflow.
+    if added and not learner.space_id:  # A guest is gone before a reminder would help.
+        # Saved together, so that no answer is ever lost on its way to the workflow.
         db.add(Outbox(attempt_id=added))
     db.commit()
     saved = db.get_one(Attempt, answer.id)

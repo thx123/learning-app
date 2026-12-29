@@ -6,7 +6,10 @@
 * `inline-code.tsx`: draws text between backticks as code.
 * `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` is the part that runs in the browser.
 * `studio/`: where editors write a course, with a preview, and review its versions. `[course]/ai/` has AI draft a lesson from a source. `actions.ts` there saves, sends and publishes.
+* `try/[code]/`: where a demo link leads. Opening it changes nothing; the button starts a space for the guest.
 * `site-nav.tsx`: the links at the top of those pages.
+* `day.tsx`: writes a date.
+* `no-accounts.tsx`: shown instead of the sign-in and sign-up forms in a copy that only has demo links.
 * `sign-in/`, `sign-up/`: both use `account-form.tsx`.
 * `actions.ts`: what forms ask the web server to do: sign in or out, and check an answer.
 * `error.tsx`: shown when a page can't load, such as when the API is down.

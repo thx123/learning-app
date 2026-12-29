@@ -11,13 +11,17 @@ ADA = {"email": "ada@example.com", "password": PASSWORD}
 
 
 def test_a_learner_signs_up_and_out_and_in_again(client: TestClient, learner: TestClient) -> None:
-    assert learner.get("/me").json() == {"email": "ada@example.com", "editor": False}
+    assert learner.get("/me").json() == {
+        "email": "ada@example.com",
+        "editor": False,
+        "guest_until": None,
+    }
     assert learner.post("/sign-out").status_code == 204
     assert learner.get("/me").status_code == 401
 
     token = client.post("/sign-in", json=ADA).json()["token"]
     me = client.get("/me", headers={"Authorization": f"Bearer {token}"})
-    assert me.json() == {"email": "ada@example.com", "editor": False}
+    assert me.json() == {"email": "ada@example.com", "editor": False, "guest_until": None}
 
 
 def test_the_email_ignores_case_and_spaces(client: TestClient, learner: TestClient) -> None:

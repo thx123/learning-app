@@ -148,7 +148,9 @@ def ask[Answer: BaseModel](
         found = shape.model_validate_json(written)
     except ValidationError:
         raise Busy from None  # Without the details, because they quote the text.
-    db.execute(update(AiCall).where(AiCall.id == call).values(reply=found.model_dump()))
+    # Not if the suggestion was deleted meanwhile, because its text has to go with it.
+    still_there = (AiCall.id == call, AiCall.suggestion_id.is_not(None))
+    db.execute(update(AiCall).where(*still_there).values(reply=found.model_dump()))
     db.commit()
     return found
 

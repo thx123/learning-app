@@ -1,6 +1,7 @@
 """Accounts and sign-in. The web app keeps the token in a cookie that scripts can't read."""
 
 import hashlib
+import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -14,7 +15,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from .db import Db
-from .models import SignIn, User
+from .models import SignIn, Space, User
 
 LIFETIME = timedelta(days=30)
 
@@ -41,6 +42,8 @@ class Token(BaseModel):
 class Me(BaseModel):
     email: str
     editor: bool
+    # When a guest's space is deleted. None for an account.
+    guest_until: datetime | None
 
 
 def fingerprint(token: str) -> bytes:
@@ -48,8 +51,8 @@ def fingerprint(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
-def start_sign_in(db: Db, user: User) -> Token:
-    token = Token(token=secrets.token_urlsafe(32), expires_at=datetime.now(UTC) + LIFETIME)
+def start_sign_in(db: Db, user: User, until: datetime | None = None) -> Token:
+    token = Token(token=secrets.token_urlsafe(32), expires_at=until or datetime.now(UTC) + LIFETIME)
     db.execute(
         delete(SignIn).where(SignIn.user_id == user.id, SignIn.expires_at <= datetime.now(UTC))
     )
@@ -94,7 +97,18 @@ def require_editor(learner: Learner) -> User:
 Editor = Annotated[User, Depends(require_editor)]
 
 
-@router.post("/sign-up", status_code=status.HTTP_201_CREATED)
+def check_accounts_are_on() -> None:
+    """A public demo has no accounts, only guests, so nobody can guess a password there."""
+    if os.environ.get("DEMO_ONLY"):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "This copy of the app has no accounts, only links to try it."
+        )
+
+
+AccountsAreOn = Depends(check_accounts_are_on)
+
+
+@router.post("/sign-up", status_code=status.HTTP_201_CREATED, dependencies=[AccountsAreOn])
 def sign_up(credentials: Credentials, db: Db) -> Token:
     user = User(email=credentials.email, password_hash=hasher.hash(credentials.password))
     db.add(user)
@@ -107,7 +121,7 @@ def sign_up(credentials: Credentials, db: Db) -> Token:
     return start_sign_in(db, user)
 
 
-@router.post("/sign-in")
+@router.post("/sign-in", dependencies=[AccountsAreOn])
 def sign_in(credentials: Credentials, db: Db) -> Token:
     user = db.scalar(select(User).where(User.email == credentials.email))
     try:
@@ -127,5 +141,6 @@ def sign_out(db: Db, bearer: Bearer) -> None:
 
 
 @router.get("/me")
-def me(learner: Learner) -> Me:
-    return Me(email=learner.email, editor=learner.editor)
+def me(learner: Learner, db: Db) -> Me:
+    space = db.get(Space, learner.space_id) if learner.space_id else None
+    return Me(email=learner.email, editor=learner.editor, guest_until=space and space.expires_at)

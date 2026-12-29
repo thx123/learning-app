@@ -6,6 +6,7 @@ These run in Chrome, Firefox, Safari's engine and at phone size, and also check 
 * `courses.spec.ts` follows a learner through a lesson, an account, the exercises and the reviews. It starts its own copy of the API, with the database `learning_app_browser`.
 * `studio.spec.ts` writes a course, reviews it, publishes it and answers it.
 * `drafting.spec.ts` has AI draft a lesson, with prepared answers, and chooses what goes into the course.
+* `demo.spec.ts` opens a demo link, tries the studio as a guest, and checks that nobody else sees it.
 * `helpers.ts`: what these tests share.
 
 Unit tests are beside the code in `src/lib/`.

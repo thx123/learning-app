@@ -2,6 +2,7 @@ import Link from "next/link";
 import { findLearner } from "../lib/api";
 import { COURSE, COURSES, signInPath, STUDIO } from "../lib/paths";
 import { signOut } from "./actions";
+import { Day } from "./day";
 
 export async function SiteNav() {
   const learner = await findLearner();
@@ -12,13 +13,18 @@ export async function SiteNav() {
         <Link href={COURSES}>Courses</Link>
         {learner?.editor && <Link href={STUDIO}>Studio</Link>}
       </span>
-      {learner ? (
+      {learner?.guest_until ? (
+        // Without "Sign out", because a guest could never come back in.
+        <span>
+          {learner.email}. Deleted on <Day at={learner.guest_until} />.
+        </span>
+      ) : learner ? (
         <form action={signOut}>
           <span>{learner.email}</span>
           <button type="submit">Sign out</button>
         </form>
       ) : (
-        <Link href={signInPath(COURSE)}>Sign in</Link>
+        !process.env.DEMO_ONLY && <Link href={signInPath(COURSE)}>Sign in</Link>
       )}
     </nav>
   );
