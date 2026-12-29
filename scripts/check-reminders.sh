@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks that an answer reaches its workflow, even if Temporal was down: `make check-reminders`.
+# Checks that an answer reaches its workflow, even if Temporal was down.
 # It adds an invented learner to the local database, and removes them afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks that a lesson is drafted even if everything stops halfway: `make check-drafting`.
+# Checks that a lesson is drafted even if everything stops halfway.
 # It adds an invented editor and a course to the local database, and removes them afterwards. The
 # AI's answers are prepared, so nothing goes to an AI service.
 set -euo pipefail

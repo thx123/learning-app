@@ -24,6 +24,10 @@ test("AI drafts a lesson, and the editor keeps what the source supports", async 
   await askForLesson(page);
   work(page);
   await expect(state(page)).toHaveText("Ready for you to check"); // Without a reload.
+  await expect(page.getByRole("link", { name: "See it in Temporal" })).toHaveAttribute(
+    "href",
+    `http://temporal.example.com/namespaces/default/workflows/draft%2F${new URL(page.url()).pathname.split("/").at(-2)}`,
+  );
   await expect(page.getByRole("list", { name: "What happened" }).getByRole("listitem")).toContainText([
     "Wrote: 10 sentences and 2 questions.",
     "Checked it against the source: 4 problems.",

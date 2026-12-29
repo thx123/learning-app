@@ -2,9 +2,9 @@ name: Worker
 on:
   push:
     branches: [main]
-    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh", ".github/workflows/worker.yml", "!**/*.md"]
+    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/demo-crash.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh", ".github/workflows/worker.yml", "!**/*.md"]
   pull_request:
-    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh", ".github/workflows/worker.yml", "!**/*.md"]
+    paths: ["worker/**", "api/**", "temporal/**", "compose.yaml", "scripts/demo-crash.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh", ".github/workflows/worker.yml", "!**/*.md"]
 
 permissions:
   contents: read
@@ -26,11 +26,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest
 
-  restart-demo:
+  demo-crash:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: ./scripts/restart-demo.sh
+      - run: ./scripts/demo-crash.sh
 
   reminders:
     runs-on: ubuntu-latest

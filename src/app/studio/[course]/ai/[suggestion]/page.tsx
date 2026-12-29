@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { Schemas } from "../../../../../lib/api";
 import { aiPath, draftPath } from "../../../../../lib/paths";
 import { readSuggestion } from "../../../../../lib/studio";
 import { isWorking, suggestionStates } from "../../../states";
@@ -8,6 +9,22 @@ import { AskAgain, Discard } from "./ask-again";
 import { KeepForm } from "./keep-form";
 
 export const metadata: Metadata = { title: "A lesson from AI" };
+
+// Temporal has no sign-in, so only `make dev` says where it is. A deployed copy shows no link.
+function WorkflowLink({ id, state }: { id: string; state: Schemas["SuggestionOut"]["state"] }) {
+  const temporal = process.env.TEMPORAL_UI;
+  if (!temporal || state === "waiting") return null; // It may not have started yet.
+  return (
+    <p>
+      {state === "ready"
+        ? "Behind this page, a workflow is waiting for your decision."
+        : "Behind this page, a workflow runs these steps."}{" "}
+      <a href={`${temporal}/namespaces/default/workflows/${encodeURIComponent(`draft/${id}`)}`} target="_blank" rel="noreferrer">
+        See it in Temporal
+      </a>
+    </p>
+  );
+}
 
 export default async function SuggestionPage({ params }: PageProps<"/studio/[course]/ai/[suggestion]">) {
   const { course, suggestion: id } = await params;
@@ -60,6 +77,7 @@ export default async function SuggestionPage({ params }: PageProps<"/studio/[cou
             <Refresher />
           </>
         )}
+        <WorkflowLink id={id} state={state} />
         {state === "discarded" && (
           <p>
             <Link href={aiPath(course)}>Draft another lesson</Link>

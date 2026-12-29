@@ -27,7 +27,7 @@ export default defineConfig({
         {
           command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`,
           url: local,
-          env: { API_URL: api },
+          env: { API_URL: api, TEMPORAL_UI: "http://temporal.example.com" },
           timeout: 180_000,
         },
       ],

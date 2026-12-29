@@ -2,9 +2,9 @@ name: Web app
 on:
   push:
     branches: [main]
-    paths-ignore: ["**/*.md", "worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh"]
+    paths-ignore: ["**/*.md", "worker/**", "temporal/**", "compose.yaml", "scripts/demo-crash.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh"]
   pull_request:
-    paths-ignore: ["**/*.md", "worker/**", "temporal/**", "compose.yaml", "scripts/restart-demo.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh"]
+    paths-ignore: ["**/*.md", "worker/**", "temporal/**", "compose.yaml", "scripts/demo-crash.sh", "scripts/check-reminders.sh", "scripts/check-drafting.sh"]
 
 permissions:
   contents: read
