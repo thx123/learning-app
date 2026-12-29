@@ -10,7 +10,7 @@ export default async function AiPage({ params }: PageProps<"/studio/[course]/ai"
   const { course } = await params;
   const [draft, ai] = await Promise.all([readDraft(course), readAi(course)]);
   return (
-    <main className="narrow">
+    <main className="narrow short">
       <p>
         <Link href={draftPath(course)}>Back to {draft.content.title || "the draft"}</Link>
       </p>

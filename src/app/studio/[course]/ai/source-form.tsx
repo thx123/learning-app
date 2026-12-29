@@ -45,7 +45,7 @@ export function SourceForm({ course, ai: { live, samples } }: Props) {
           )}
         </>
       ) : (
-        <p className="card">
+        <p className="card prepared">
           This copy of the app isn&apos;t connected to an AI service, so it only works with this example. What AI writes,
           and what it finds when it checks, was prepared in advance. The app&apos;s own checks are real.
         </p>
@@ -61,9 +61,9 @@ export function SourceForm({ course, ai: { live, samples } }: Props) {
         />
       </label>
       <label>
-        Source
+        <span>Source {!live && <span className="hint">(scroll to read it all)</span>}</span>
         <textarea
-          rows={16}
+          rows={live ? 16 : 4} // The example can't be changed, so it leaves room for the button.
           value={source}
           minLength={200}
           maxLength={20_000}

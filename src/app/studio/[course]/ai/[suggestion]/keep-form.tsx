@@ -46,7 +46,15 @@ export function KeepForm({ course, id, round, lesson: { blocks, questions } }: P
           ) : (
             <ul className="keep" key={i}>
               {block.sentences.map(({ number, text, quote, flag }) => (
-                <li key={number} data-flag={!!flag || undefined}>
+                <li
+                  key={number}
+                  // Without a source, the link at the top of the page can lead here and move focus.
+                  id={quote ? undefined : `sentence-${number}`}
+                  tabIndex={quote ? undefined : -1}
+                  data-flag={!!flag || undefined}
+                  data-unsourced={!quote || undefined}
+                >
+                  {!quote && <p className="unsourced">Not in the source. These are the AI&apos;s own words.</p>}
                   <label>
                     <input
                       type="checkbox"
@@ -56,7 +64,7 @@ export function KeepForm({ course, id, round, lesson: { blocks, questions } }: P
                     {text}
                   </label>
                   {flag && <p className="flag">Check this: {flag}</p>}
-                  <p className="hint">{quote ? `Source: “${quote}”` : "The AI's own words. The source doesn't say this."}</p>
+                  {quote && <p className="hint">Source: “{quote}”</p>}
                 </li>
               ))}
             </ul>

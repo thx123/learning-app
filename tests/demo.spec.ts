@@ -29,6 +29,10 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(ai).toBeInViewport();
   await ai.click();
   await expect(page.getByRole("heading", { level: 1, name: "Draft a lesson with AI" })).toBeVisible();
+  const size = page.viewportSize()!;
+  await page.setViewportSize(size.width < 500 ? { width: 390, height: 844 } : size); // A whole phone screen.
+  await expect(page.getByRole("button", { name: "Draft a lesson" })).toBeInViewport({ ratio: 1 }); // Without scrolling.
+  await page.setViewportSize(size);
   await page.getByRole("link", { name: "Back to AI for sales" }).click();
 
   // Change something, publish it, and see it as a learner.

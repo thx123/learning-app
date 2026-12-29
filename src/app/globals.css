@@ -338,6 +338,19 @@ article pre {
 .studio .narrow {
   max-width: 46rem;
 }
+/* Less space at the top, so that the button below the form is in view on a phone and a laptop. */
+.studio .short {
+  padding-top: 1.5rem;
+}
+.short header p {
+  margin-bottom: 1rem;
+}
+.fields .prepared {
+  padding-block: 0.75rem;
+}
+.fields label .hint {
+  font-weight: 400;
+}
 .quiet {
   background: var(--shade);
   color: var(--ink);
@@ -642,8 +655,20 @@ section:has(> .outline) {
   display: block;
 }
 .card .steps + p,
-.card .hint + .steps {
+.card .hint + .steps,
+.card .leave {
   margin-top: 0.75rem;
+}
+.card .workflow {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--blue);
+  background: var(--shade);
+}
+.card .workflow a,
+.warning a {
+  display: block;
+  width: fit-content;
 }
 .keep {
   display: grid;
@@ -673,6 +698,24 @@ section:has(> .outline) {
 }
 .keep .flag {
   color: var(--red);
+}
+/* A sentence without a source is marked by words and a thicker edge, not only by color. */
+.keep > [data-unsourced],
+.warning {
+  border-color: var(--red);
+  border-left-width: 6px;
+}
+.keep .unsourced {
+  margin: 0 0 0.4rem;
+  color: var(--red);
+  font-weight: 600;
+}
+.keep > [data-unsourced] {
+  scroll-margin-top: 1rem;
+}
+.keep > [data-unsourced]:focus {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }
 .keep .answers {
   margin: 0.75rem 0 0.75rem 1.6rem;

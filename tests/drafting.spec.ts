@@ -22,9 +22,12 @@ async function askForLesson(page: Page) {
 
 test("AI drafts a lesson, and the editor keeps what the source supports", async ({ page }) => {
   await askForLesson(page);
+  const temporal = page.getByRole("link", { name: "See it in Temporal" });
+  await expect(page.getByText("A Temporal workflow runs the writing and the checks.")).toBeVisible();
+  await expect(temporal).toHaveCount(0); // There may be no workflow to open yet.
   work(page);
   await expect(state(page)).toHaveText("Ready for you to check"); // Without a reload.
-  await expect(page.getByRole("link", { name: "See it in Temporal" })).toHaveAttribute(
+  await expect(temporal).toHaveAttribute(
     "href",
     `http://temporal.example.com/namespaces/default/workflows/draft%2F${new URL(page.url()).pathname.split("/").at(-2)}`,
   );
@@ -39,6 +42,12 @@ test("AI drafts a lesson, and the editor keeps what the source supports", async 
   const flagged = page.getByRole("checkbox", { name: "Customers can tell when you have prepared." });
   await expect(flagged).not.toBeChecked();
   await expect(page.getByText("Check this: This states a fact that the source doesn't mention.")).toBeVisible();
+  await expect(page.getByText("1 sentence isn't in the source.")).toBeVisible();
+  await page.getByRole("link", { name: "Go to the sentence" }).click();
+  const unsourced = page.getByRole("listitem").filter({ has: flagged });
+  await expect(unsourced).toBeFocused();
+  await expect(unsourced).toBeInViewport();
+  await expect(unsourced).toContainText("Not in the source.");
   await page.getByRole("checkbox", { name: /^Ask for the line behind each point/ }).uncheck();
 
   await page.getByRole("button", { name: "Add to the course" }).click();
@@ -64,8 +73,10 @@ test("the editor asks for a change, and can discard the lesson", async ({ page }
   await page.goto(lesson);
   await page.getByRole("button", { name: "Ask AI to change it" }).click();
   await expect(page.getByText("You asked for: “Make it shorter")).toBeVisible();
+  await expect(page.getByRole("link", { name: "See it in Temporal" })).toBeVisible(); // It exists by now.
   work(page);
   await expect(page.getByText("The checks found nothing wrong.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Go to the/ })).toHaveCount(0); // Every sentence has a source.
   await expect(page.getByRole("checkbox", { name: /price list marked confidential/ })).toBeChecked();
 
   await page.getByRole("link", { name: "Back to AI for sales" }).click();
@@ -73,6 +84,20 @@ test("the editor asks for a change, and can discard the lesson", async ({ page }
   page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(state(page)).toHaveText("Discarded");
+});
+
+test("the example is shown short, and can still be read with the keyboard", async ({ page }) => {
+  await openStudio(page);
+  await page.getByLabel("Title of a new course").fill("AI for sales");
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("link", { name: "Draft a lesson with AI" }).click();
+  const source = page.getByLabel("Source");
+  await source.focus();
+  // Safari's engine doesn't scroll a read-only box with the arrows, and can miss a key that comes at once.
+  await expect(async () => {
+    await page.keyboard.press("PageDown");
+    expect(await source.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  }).toPass({ timeout: 10_000 });
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
