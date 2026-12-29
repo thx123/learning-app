@@ -7,6 +7,7 @@ api/src/learning_api/draft_worker.py: it has the texts and the AI key. This side
 
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
@@ -54,6 +55,11 @@ class Outcome:
     problem: str  # Empty if the lesson is ready, or a word that the API knows.
 
 
+@dataclass
+class Checked:
+    problems: int
+
+
 @workflow.defn
 class DraftingWorkflow:
     @workflow.init
@@ -77,6 +83,7 @@ class DraftingWorkflow:
                 Outcome(self.id, self.done, problem),
                 task_queue=WORK_QUEUE,
                 start_to_close_timeout=timedelta(seconds=30),
+                summary=f"Tell the editor that it {'did not work' if problem else 'is ready'}",
             )
 
     @workflow.signal
@@ -86,12 +93,21 @@ class DraftingWorkflow:
 
     async def draft(self, round: int) -> str:
         """Answers what went wrong, or nothing."""
+        write = "Write the lesson" if round == 1 else "Write it again, because the editor asked"
+        check = "Check it against the source"
         try:
             for attempt in range(1, MOST_ATTEMPTS + 1):
                 work = Work(self.id, round, attempt)
-                await self.ask("write_lesson", work)
-                if self.closed or not await self.ask("check_lesson", work):
+                await self.ask("write_lesson", work, write)
+                if self.closed:
                     break
+                checked = await self.ask("check_lesson", work, check, Checked | int)
+                # Only a number in runs from before December 29, 2026.
+                problems = checked.problems if isinstance(checked, Checked) else checked
+                if not problems:
+                    break
+                write = f"Rewrite it to fix {problems} problem{'' if problems == 1 else 's'}"
+                check = "Check it again"
         except ActivityError as error:
             cause = error.cause
             if isinstance(cause, ApplicationError) and cause.non_retryable and cause.type:
@@ -99,14 +115,15 @@ class DraftingWorkflow:
             return "unavailable"
         return ""
 
-    async def ask(self, activity: str, work: Work) -> int:
-        """Answers how many problems there are."""
+    async def ask(self, activity: str, work: Work, summary: str, answer: Any = None) -> Any:
+        """The summary says in Temporal what the step is for. No texts, because it stays there."""
         return await workflow.execute_activity(
             activity,
             work,
-            result_type=int,
+            result_type=answer,
             task_queue=WORK_QUEUE,
             # Longer than a call to the AI can take, so that no second one starts beside it.
             start_to_close_timeout=timedelta(minutes=10),
             retry_policy=PATIENT,
+            summary=summary,
         )

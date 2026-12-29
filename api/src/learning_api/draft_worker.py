@@ -45,6 +45,25 @@ class Outcome:
     problem: str
 
 
+# What the activities answer. It is there to be read in Temporal, so each number has a name.
+
+
+@dataclass
+class Wrote:
+    sentences: int
+    questions: int
+
+
+@dataclass
+class Checked:
+    problems: int
+
+
+@dataclass
+class Finished:
+    state: str
+
+
 def carefully[Answer](step: Callable[[], Answer]) -> Answer:
     """Runs a step, and lets nothing of a text into the error that Temporal keeps."""
     try:
@@ -61,19 +80,19 @@ class Activities:
         self.drafter = drafter
 
     @activity.defn
-    def write_lesson(self, work: Work) -> int:
+    def write_lesson(self, work: Work) -> Wrote:
         id = UUID(work.suggestion_id)
-        return carefully(lambda: self.drafter.write(id, work.round, work.attempt))
+        return Wrote(*carefully(lambda: self.drafter.write(id, work.round, work.attempt)))
 
     @activity.defn
-    def check_lesson(self, work: Work) -> int:
+    def check_lesson(self, work: Work) -> Checked:
         id = UUID(work.suggestion_id)
-        return carefully(lambda: self.drafter.check(id, work.round, work.attempt))
+        return Checked(carefully(lambda: self.drafter.check(id, work.round, work.attempt)))
 
     @activity.defn
-    def finish_round(self, outcome: Outcome) -> None:
+    def finish_round(self, outcome: Outcome) -> Finished:
         id = UUID(outcome.suggestion_id)
-        carefully(lambda: self.drafter.finish(id, outcome.round, outcome.problem))
+        return Finished(carefully(lambda: self.drafter.finish(id, outcome.round, outcome.problem)))
 
 
 async def main() -> None:

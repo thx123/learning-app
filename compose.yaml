@@ -54,7 +54,14 @@ services:
   ui:
     image: temporalio/ui:2.61.0
     depends_on: { temporal: { condition: service_healthy } }
-    environment: { TEMPORAL_ADDRESS: "temporal:7233" }
+    environment:
+      TEMPORAL_ADDRESS: "temporal:7233"
+      # For people who see Temporal for the first time. It can't hide its other tabs.
+      TEMPORAL_UI_BANNER_TEXT: "Choose a workflow, then read its Timeline from the bottom up. Click a step to see its input and result."
+      TEMPORAL_UI_BANNER_COLOR: info
+      TEMPORAL_NAV_COLLAPSED_BY_DEFAULT: "true"
+      TEMPORAL_DISABLE_WRITE_ACTIONS: "true" # So that nobody cancels a workflow by accident.
+      TEMPORAL_DISABLE_NEWS_FETCH: "true"
     ports: ["127.0.0.1:8080:8080"]
     restart: unless-stopped
 

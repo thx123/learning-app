@@ -13,7 +13,7 @@ from temporalio.exceptions import ApplicationError
 
 from learning_api import ai
 from learning_api.db import engine
-from learning_api.draft_worker import Activities, Outcome, Work
+from learning_api.draft_worker import Activities, Checked, Finished, Outcome, Work, Wrote
 from learning_api.drafting import (
     Drafter,
     Verdicts,
@@ -267,11 +267,12 @@ def test_a_step_that_runs_again_changes_nothing(editor: TestClient) -> None:
     path, id = start(editor)
     activities = Activities(Drafter(engine))
     work = Work(id, 1, 1)
-    activities.write_lesson(work)
-    assert activities.check_lesson(work) == 4
+    wrote = activities.write_lesson(work)
+    assert wrote == Wrote(sentences=10, questions=2)
+    assert activities.check_lesson(work) == Checked(problems=4)
     before = editor.get(f"{path}/suggestions/{id}").json()
-    activities.write_lesson(work)
-    assert activities.check_lesson(work) == 4
+    assert activities.write_lesson(work) == wrote
+    assert activities.check_lesson(work) == Checked(problems=4)
     assert editor.get(f"{path}/suggestions/{id}").json() == before
 
 
@@ -282,8 +283,8 @@ def test_a_discarded_lesson_stays_that_way(editor: TestClient) -> None:
         == "discarded"
     )
     activities = Activities(Drafter(engine))
-    activities.write_lesson(Work(id, 1, 1))
-    activities.finish_round(Outcome(id, 1, ""))
+    assert activities.write_lesson(Work(id, 1, 1)) == Wrote(sentences=0, questions=0)
+    assert activities.finish_round(Outcome(id, 1, "")) == Finished(state="discarded")
     after = editor.get(f"{path}/suggestions/{id}").json()
     assert (after["state"], after["steps"]) == ("discarded", [])
 

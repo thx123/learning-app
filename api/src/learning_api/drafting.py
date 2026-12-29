@@ -295,15 +295,20 @@ class Drafter:
         db.rollback()
         return ask(db, id, step, rules, question, shape)
 
-    def write(self, id: UUID, round: int, attempt: int) -> int:
+    def write(self, id: UUID, round: int, attempt: int) -> tuple[int, int]:
+        """Answers how many sentences and questions there are."""
         step = f"{round}.{attempt} write"
         with Session(self.engine) as db:
             suggestion = find_work(db, id, round, step)
             if suggestion is None:
-                return 0
+                found = db.get(Suggestion, id)
+                if not found or found.round != round or not found.lesson:
+                    return 0, 0
+                written = Written.model_validate(found.lesson)
+                return len(written.sentences()), len(written.questions)
             written = self.answer(db, suggestion, step, request(suggestion, attempt), Written)
-            sentences = count(len(written.sentences()), "sentence")
-            questions = count(len(written.questions), "question")
+            size = len(written.sentences()), len(written.questions)
+            sentences, questions = count(size[0], "sentence"), count(size[1], "question")
             start = "Wrote" if attempt == 1 else "Rewrote it to fix that"
             save_step(
                 db,
@@ -313,7 +318,7 @@ class Drafter:
                 lesson=written.model_dump(),
                 flags=None,
             )
-        return 0
+        return size
 
     def check(self, id: UUID, round: int, attempt: int) -> int:
         """Answers how many problems there are."""
@@ -344,13 +349,15 @@ class Drafter:
             save_step(db, (id, round, step), text, found, flags=saved)
             return len(flags)
 
-    def finish(self, id: UUID, round: int, problem: str) -> None:
+    def finish(self, id: UUID, round: int, problem: str) -> str:
+        """Answers where the lesson stands now, which is up to the editor if they were faster."""
         with Session(self.engine) as db:
             suggestion = db.get(Suggestion, id, with_for_update=True)
             if suggestion and suggestion.round == round and suggestion.state in WORKING:
                 suggestion.state = "failed" if problem else "ready"
                 suggestion.problem = problem
                 db.commit()
+            return suggestion.state if suggestion else "deleted"
 
 
 WORKING = ("waiting", "working")
