@@ -100,6 +100,52 @@ docker compose exec worker learner status ada
 docker compose exec worker learner leave ada
 ```
 
+### On another computer
+
+Git has the code, but not what you made while using the app. A new computer starts with an empty database, so accounts, editors, studio courses and demo links have to be made again. The files `.env` and `.env.drafter` aren't in Git either.
+
+```bash
+git clone https://github.com/thx123/learning-app
+cd learning-app
+make setup
+make dev
+```
+
+Then create an account at http://localhost:3000/sign-up/, and in a second terminal make it an editor and make a demo link:
+
+```bash
+docker compose exec api python -m learning_api.editors add you@example.com
+docker compose exec api python -m learning_api.demo add "Harbor Lane"
+```
+
+A demo to show someone: open the link in a private window, press Start, have AI draft the example lesson, choose what to keep, publish it, and answer a question as a learner.
+
+## Where it stands
+
+As of 28 December 2026, all of this works on one computer. Nothing is hosted.
+
+| Built | Pull requests |
+|---|---|
+| Accounts, the course "AI skills for work", mastery and reviews, and a workflow for each learner | up to #7 |
+| The studio: drafts, preview, versions, review and publishing | #8 |
+| AI drafts a lesson from a source, with checks and an editor's choice | #9 |
+| Private demo links, with a space for each guest | #10 |
+
+Not proven yet:
+
+* The code for Gemini has never run against the real service, and nothing measures how good a real AI's lessons are.
+* Nobody independent has reviewed how guests are kept apart.
+* Reminders and summaries only go to the worker's log.
+
+What's next, in this order:
+
+1. **Try a real AI.** Make the two files that `.env.example` describes, set a spending cap at Google, and draft a few lessons from different sources. Then add a small set of sources with known mistakes, to measure the checks.
+2. **Host it, so that a demo link can be sent to someone.** Decide where. It needs a build of the web app for production, real passwords for Postgres and Temporal, HTTPS, backups, and only the web app reachable from outside. Set `DEMO_ONLY=1` and `APP_URL`. Get the review of guest spaces first.
+3. **Subscriptions.** A learner follows a course, and their workflow paces it over weeks and tells them about new lessons.
+4. **Feedback for editors.** Show what learners miss, with a suggested fix. Simulated learners can fill it for a demo.
+
+Left out on purpose, to keep the prototype small: video, payments, a marketplace, sign-up for authors, a desktop app, and running Python in studio lessons.
+
 ## Check it
 
 ```bash

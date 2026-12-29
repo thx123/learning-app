@@ -2,7 +2,7 @@
 
 A public web app for learning Python and AI skills for work. Next.js (App Router) and TypeScript for the pages, FastAPI (`api/`) for accounts, courses and answers, and Temporal workflows in Python (`worker/`).
 
-* This repo is meant to be **public**. Never add personal details, private notes or keys. `make check-private` looks for them, before each commit and in CI. Use invented people and `example.com` in tests and examples, and never commit a database dump or a real learner's words.
+* This repo is meant to be **public**. Never add personal details, private notes or keys. `make check-private` looks for them, before each commit and in CI. Use invented people and organizations and `example.com` in tests and examples, and never commit a database dump or a real learner's words.
 * `public/python/` is a copy of [Python Lab](https://github.com/thx123/python-lab). Never edit it here; update it with `npm run sync-lab`.
 * This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` before using one of its features.
 * Import `src/lib/lab.ts` only in server code. It loads every topic.
@@ -31,6 +31,10 @@ The steps are:
 8. A course studio: editors write a course in the app, preview it, and publish a version once it is approved. (Built.)
 9. A second workflow that drafts a lesson from a source with AI, checks it, and waits for an editor. (Built, with prepared answers. It has not run with a real AI service yet, and has no evals.)
 10. What learners miss, shown to editors, with a suggested fix.
+11. Private links that let people try the studio as guests. (Built. It only runs locally.)
+12. Subscriptions: a learner follows a course, and the workflow paces it and tells them about new lessons.
+
+"Where it stands" in `README.md` says what isn't proven yet, what comes next and in which order, and what is left out on purpose. Update it with each step.
 
 Rules for the API:
 
