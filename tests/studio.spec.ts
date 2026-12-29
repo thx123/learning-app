@@ -191,12 +191,17 @@ test("what an editor writes can't run or load anything", async ({ page }) => {
   expect(requests.filter(url => url.includes("images.example.com"))).toEqual([]);
 });
 
-test("the studio is hidden from everyone else", async ({ page }) => {
+test("someone who signs up from the studio is told that only editors can use it", async ({ page }) => {
+  const refused = page.getByRole("heading", { name: "Your account can't edit courses yet" });
   await page.goto("/studio/");
   await expect(page).toHaveURL(/\/sign-in\/\?next=%2Fstudio%2F$/);
-  await page.goto("/sign-up/?next=/courses/");
+  await page.getByRole("link", { name: "Create an account" }).click();
   await signUp(page);
-  expect((await page.goto("/studio/"))?.status()).toBe(404);
+  await expect(refused).toBeVisible();
+  await expect(page.getByLabel("Title of a new course")).toHaveCount(0);
+  await page.goto("/studio/some-course/");
+  await expect(page).toHaveURL(/\/studio\/$/);
+  await expect(refused).toBeVisible();
   await page.goto("/courses/");
   await expect(page.getByRole("link", { name: "AI skills for work" })).toBeVisible();
 });

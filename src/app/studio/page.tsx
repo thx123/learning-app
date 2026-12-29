@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { draftPath, versionPath } from "../../lib/paths";
+import { COURSES, draftPath, versionPath } from "../../lib/paths";
 import { readDrafts } from "../../lib/studio";
 import { NewCourse } from "./new-course";
 
@@ -8,6 +8,21 @@ export const metadata: Metadata = { title: "Studio" };
 
 export default async function StudioPage() {
   const drafts = await readDrafts();
+  if (!drafts) {
+    return (
+      <main className="narrow">
+        <h1>Your account can&apos;t edit courses yet</h1>
+        <p>
+          You are signed in, but only editors can use the studio. Ask the person who runs this app to make you an
+          editor, then reload this page.
+        </p>
+        <p>If you run it yourself, the README shows how, under &ldquo;The studio&rdquo;.</p>
+        <p>
+          <Link href={COURSES}>See the courses</Link>
+        </p>
+      </main>
+    );
+  }
   return (
     <main>
       <header>
