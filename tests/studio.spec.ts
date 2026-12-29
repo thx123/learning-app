@@ -135,6 +135,41 @@ test("the draft says what learners see, and what to do next", async ({ page }) =
   await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
 });
 
+test("buttons format the lesson, for those who don't know Markdown", async ({ page, browserName }) => {
+  await openStudio(page);
+  await createCourse(page, "AI for sales");
+  await page.getByRole("button", { name: "Add a lesson" }).click();
+  const text = page.getByLabel("Lesson text");
+  const preview = page.getByRole("region", { name: "Preview" }).getByRole("article");
+  const press = (name: string) => page.getByRole("group", { name: "Formatting" }).getByRole("button", { name }).click();
+
+  await press("Heading");
+  await page.keyboard.type("Start with them"); // Over the sample, which is selected.
+  await expect(preview.getByRole("heading", { name: "Start with them" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("One true detail");
+  await text.press("ControlOrMeta+a");
+  await press("List");
+  await expect(text).toHaveValue("- Start with them\n- One true detail");
+  await expect(preview.getByRole("listitem")).toHaveCount(2);
+  // Safari's engine undoes everything in this field at once, also after typing without a button.
+  if (browserName !== "webkit") {
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(text).toHaveValue("## Start with them\nOne true detail");
+  }
+
+  await text.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(area.value.length, area.value.length));
+  await text.press("ControlOrMeta+b");
+  await page.keyboard.type("now");
+  await expect(preview.locator("strong")).toHaveText("now");
+  await press("Table");
+  await page.keyboard.type("Give it");
+  await expect(preview.getByRole("columnheader")).toHaveText(["Give it", "Second column"]);
+  await expect(status(page)).toHaveText(SAVED);
+  await page.reload();
+  await expect(preview.getByRole("columnheader")).toHaveText(["Give it", "Second column"]);
+});
+
 test("work saves itself, and an old tab can't overwrite it", async ({ page, context }) => {
   await openStudio(page);
   await createCourse(page, "AI for sales");
