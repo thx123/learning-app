@@ -25,6 +25,7 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await title.fill("Write a first email that is worth reading");
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
+  await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
   await page.getByRole("link", { name: "See the course" }).click();
   await page.getByRole("link", { name: "Write a first email that is worth reading" }).first().click();

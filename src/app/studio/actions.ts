@@ -29,12 +29,19 @@ export async function createCourse(_: Partial<Problem>, form: FormData): Promise
   redirect(draftPath(reply.id));
 }
 
+// Without this, the browser's Back button shows the draft as it was before.
+async function refreshAfterwards<T extends object>(work: Promise<T | Problem>): Promise<T | Problem> {
+  const reply = await work;
+  if (!("problem" in reply)) refresh();
+  return reply;
+}
+
 export async function saveDraft(course: string, revision: number, content: Schemas["Content"]) {
-  return change<Schemas["DraftOut"]>(address(course), { revision, content });
+  return refreshAfterwards(change<Schemas["DraftOut"]>(address(course), { revision, content }));
 }
 
 export async function sendForReview(course: string, revision: number) {
-  return change<Schemas["VersionLink"]>(`${address(course)}/versions`, { revision });
+  return refreshAfterwards(change<Schemas["VersionLink"]>(`${address(course)}/versions`, { revision }));
 }
 
 export async function decide(course: string, version: number, _: Partial<Problem>, form: FormData): Promise<Partial<Problem>> {

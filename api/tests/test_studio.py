@@ -424,6 +424,32 @@ def test_a_course_can_be_taken_down_and_come_back(client: TestClient, editor: Te
     assert client.get(f"/courses/{course}").status_code == 200
 
 
+def test_a_draft_says_whether_its_changes_were_sent(editor: TestClient) -> None:
+    draft = start(editor)
+    course = draft["id"]
+    address = f"/studio/courses/{course}"
+    assert draft["unsent"]
+
+    number = send(editor, course)
+    sent = editor.get(address).json()
+    assert not sent["unsent"]
+    changed = {**sent["content"], "title": "AI for sales teams"}
+    sent = save(editor, sent, changed)
+    assert sent["unsent"]  # The version that waits is still the old one.
+
+    decide(editor, course, number)
+    published = editor.get(address).json()
+    assert published["unsent"]
+    number = send(editor, course)
+    assert not editor.get(address).json()["unsent"]
+    decide(editor, course, number, approve=False, note="Shorter.")
+    assert editor.get(address).json()["unsent"]  # Sent back, so learners won't get it.
+
+    publish(editor, course)
+    assert not editor.get(address).json()["unsent"]
+    assert editor.post(f"{address}/take-down").json()["unsent"]
+
+
 def test_updating_from_files_keeps_published_courses(
     client: TestClient, editor: TestClient, db: Session
 ) -> None:

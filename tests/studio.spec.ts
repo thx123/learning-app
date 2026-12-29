@@ -1,6 +1,6 @@
 // An editor writes a course, reviews it and publishes it, and a learner answers it.
 import { expect, test, type Page } from "@playwright/test";
-import { checkLayout, openStudio, signUp } from "./helpers";
+import { checkLayout, openStudio, SAVED, signUp } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make accounts and courses in a deployed copy");
 
@@ -103,6 +103,38 @@ test("a course that was sent back is changed, and the reviewer sees the differen
   expect((await page.goto(course!))?.status()).toBe(404);
 });
 
+test("the draft says what learners see, and what to do next", async ({ page }) => {
+  await openStudio(page);
+  await createCourse(page, "AI for sales");
+  await writeLesson(page);
+  const intro = page.locator("main > header");
+  await expect(intro).toContainText("To publish it, send it for review.");
+  await publish(page);
+  await page.getByRole("link", { name: "Back to the draft" }).click();
+  await expect(intro).toContainText("Published. Learners see exactly this.");
+
+  await page.getByLabel("Course title").fill("AI for sales teams");
+  await expect(status(page)).toHaveText(SAVED);
+  await expect(intro).toContainText("Learners don't see your latest changes yet.");
+  await page.getByLabel("Course title").fill("AI for sales");
+  await expect(status(page)).toHaveText("Saved."); // Back to what learners see.
+  await expect(intro).toContainText("Published. Learners see exactly this.");
+
+  await page.getByLabel("Course title").fill("AI for sales teams");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Learners see it once an editor approves it. You can do that too.")).toBeVisible();
+  await page.goBack(); // Shows the draft as it is now, not as it was when it was opened.
+  await expect(intro).toContainText("Version 2 is waiting for a review.");
+  await expect(page.getByLabel("Course title")).toHaveValue("AI for sales teams");
+  await expect(intro).not.toContainText("latest changes");
+  await page.getByLabel("Course summary").fill("Sell without making things up.");
+  await expect(intro).toContainText("It doesn't have your latest changes.");
+  await intro.getByRole("link", { name: "Review version 2" }).click();
+  await expect(page.getByRole("heading", { name: "Version 2: waiting for a review" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
+});
+
 test("work saves itself, and an old tab can't overwrite it", async ({ page, context }) => {
   await openStudio(page);
   await createCourse(page, "AI for sales");
@@ -113,9 +145,9 @@ test("work saves itself, and an old tab can't overwrite it", async ({ page, cont
   await page.getByRole("button", { name: "Add a lesson" }).click();
   await page.getByLabel("Lesson title").fill("Follow up once");
   await page.getByRole("button", { name: "Move Follow up once up" }).click();
-  await expect(status(page)).toHaveText("Saved.");
+  await expect(status(page)).toHaveText(SAVED);
   await page.getByLabel("Lesson summary").fill("Typed after the first save");
-  await expect(status(page)).toHaveText("Saved.");
+  await expect(status(page)).toHaveText(SAVED);
   await page.reload();
   await expect(page.locator(".outline .name")).toHaveText(["Follow up once", LESSON.title]);
   await expect(page.getByLabel("Lesson summary")).toHaveValue("Typed after the first save");
@@ -142,7 +174,7 @@ test("leaving right after typing, or while signed out, loses nothing", async ({ 
   await expect(page.getByLabel("Course summary")).toHaveValue("Typed while signed out");
   await context.addCookies(cookies);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(status(page)).toHaveText("Saved.");
+  await expect(status(page)).toHaveText(SAVED);
 });
 
 test("a course can't be changed while it is being sent", async ({ page }) => {
@@ -204,7 +236,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await openStudio(page);
     await createCourse(page, "AI for sales");
     await writeLesson(page);
-    await expect(status(page)).toHaveText("Saved.");
+    await expect(status(page)).toHaveText(SAVED);
     await checkLayout(page, { axe });
     const draft = page.url();
     await publish(page);

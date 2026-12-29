@@ -603,6 +603,8 @@ export interface components {
             suggestions: components["schemas"]["SuggestionLink"][];
             /** Published */
             published: boolean;
+            /** Unsent */
+            unsent: boolean;
         };
         /**
          * ExerciseOut
