@@ -408,6 +408,20 @@ html:has(.save) {
 .fields .hint {
   margin-top: -0.5rem;
 }
+.lesson-text {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.lesson-text .row {
+  gap: 0.5rem;
+}
+.lesson-text button {
+  padding-inline: 0.9rem; /* All of them fit in one row on a phone. */
+}
+.lesson-text .hint {
+  margin-top: 0;
+}
 [role="alert"] {
   color: var(--red);
 }

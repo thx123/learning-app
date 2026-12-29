@@ -1,6 +1,7 @@
 "use client";
 
 import { emptyChoice, emptyQuestion, removeAt, replaceAt, type EditedLesson, type EditedQuestion } from "../../../lib/draft";
+import { LessonText } from "./lesson-text";
 
 type Props = { lesson: EditedLesson; onChange: (lesson: EditedLesson) => void };
 
@@ -17,19 +18,7 @@ export function LessonFields({ lesson, onChange }: Props) {
         Lesson summary
         <input value={summary} maxLength={300} onChange={event => onChange({ ...lesson, summary: event.target.value })} />
       </label>
-      <label>
-        Lesson text
-        <textarea
-          rows={14}
-          value={body}
-          maxLength={20_000}
-          aria-describedby="markdown"
-          onChange={event => onChange({ ...lesson, body: event.target.value })}
-        />
-      </label>
-      <p className="hint" id="markdown">
-        Markdown: <code>## Heading</code>, <code>**bold**</code>, <code>- list</code>, and tables.
-      </p>
+      <LessonText value={body} onChange={changed => onChange({ ...lesson, body: changed })} />
       {exercises.map((question, i) => (
         <QuestionFields
           key={question.key}
