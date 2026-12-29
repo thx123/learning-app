@@ -33,13 +33,16 @@ export default async function StudioPage() {
       <ul className="lessons plain">
         {drafts.map(({ id, title, lessons, waiting, published }) => (
           <li key={id}>
-            <Link href={draftPath(id)}>{title || "Untitled"}</Link>
+            {/* Not prefetched, because the list can be long. */}
+            <Link href={draftPath(id)} prefetch={false}>
+              {title || "Untitled"}
+            </Link>
             <span>
               {lessons === 1 ? "1 lesson" : `${lessons} lessons`}
               {published ? ", published" : ", not published"}
             </span>
             {waiting && (
-              <Link className="waiting" href={versionPath(id, waiting)}>
+              <Link className="waiting" href={versionPath(id, waiting)} prefetch={false}>
                 Review version {waiting}
               </Link>
             )}

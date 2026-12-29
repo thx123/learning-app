@@ -10,6 +10,10 @@ export const draftPath = (course: string) => `/studio/${course}/`;
 
 export const versionPath = (course: string, version: number) => `/studio/${course}/${version}/`;
 
+export const aiPath = (course: string) => `/studio/${course}/ai/`;
+
+export const suggestionPath = (course: string, id: string) => `${aiPath(course)}${id}/`;
+
 export const lessonPath = (course: string, lesson: string) => `/courses/${course}/${lesson}/`;
 
 export const reviewPath = (course: string) => `/courses/${course}/review/`;

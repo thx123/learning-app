@@ -775,6 +775,349 @@
         }
       }
     },
+    "/studio/ai": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Read Ai",
+        "operationId": "read_ai_studio_ai_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/studio/courses/{course_id}/suggestions": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Suggest Lesson",
+        "operationId": "suggest_lesson_studio_courses__course_id__suggestions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSuggestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/suggestions/{id}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Read Suggestion",
+        "operationId": "read_suggestion_studio_courses__course_id__suggestions__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/suggestions/{id}/again": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Ask Again",
+        "description": "Another round, with the change that the editor asks for.",
+        "operationId": "ask_again_studio_courses__course_id__suggestions__id__again_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Again"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/suggestions/{id}/add": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Add To Course",
+        "description": "Puts what the editor kept at the end of the draft, where it can be edited like any other.",
+        "operationId": "add_to_course_studio_courses__course_id__suggestions__id__add_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Keep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/suggestions/{id}/discard": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Discard",
+        "operationId": "discard_studio_courses__course_id__suggestions__id__discard_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Discard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -800,6 +1143,59 @@
   },
   "components": {
     "schemas": {
+      "Added": {
+        "properties": {
+          "lesson_id": {
+            "type": "string",
+            "title": "Lesson Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lesson_id"
+        ],
+        "title": "Added"
+      },
+      "Again": {
+        "properties": {
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "round"
+        ],
+        "title": "Again"
+      },
+      "AiInfo": {
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleOut"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live",
+          "samples"
+        ],
+        "title": "AiInfo"
+      },
       "Answer": {
         "properties": {
           "id": {
@@ -823,6 +1219,32 @@
           "learner"
         ],
         "title": "Answer"
+      },
+      "BlockOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "heading",
+              "paragraph",
+              "list"
+            ],
+            "title": "Kind"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceOut"
+            },
+            "type": "array",
+            "title": "Sentences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "sentences"
+        ],
+        "title": "BlockOut"
       },
       "Choice": {
         "properties": {
@@ -1022,6 +1444,19 @@
         ],
         "title": "Difference"
       },
+      "Discard": {
+        "properties": {
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          }
+        },
+        "type": "object",
+        "required": [
+          "round"
+        ],
+        "title": "Discard"
+      },
       "DraftLink": {
         "properties": {
           "id": {
@@ -1095,6 +1530,13 @@
             "type": "array",
             "title": "Versions"
           },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionLink"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
           "published": {
             "type": "boolean",
             "title": "Published"
@@ -1107,6 +1549,7 @@
           "content",
           "problems",
           "versions",
+          "suggestions",
           "published"
         ],
         "title": "DraftOut"
@@ -1143,6 +1586,24 @@
         "title": "ExerciseOut",
         "description": "Never says which choice is right. The learner finds out by answering."
       },
+      "Found": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "reason"
+        ],
+        "title": "Found"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1155,6 +1616,35 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Keep": {
+        "properties": {
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "sentences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "questions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "round",
+          "sentences",
+          "questions"
+        ],
+        "title": "Keep"
       },
       "LessonChange": {
         "properties": {
@@ -1364,6 +1854,34 @@
         ],
         "title": "NewCourse"
       },
+      "NewSuggestion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 200,
+            "title": "Source"
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Audience"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "audience"
+        ],
+        "title": "NewSuggestion"
+      },
       "NextLesson": {
         "properties": {
           "kind": {
@@ -1537,6 +2055,29 @@
         ],
         "title": "ReviewOut"
       },
+      "SampleOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "audience",
+          "source"
+        ],
+        "title": "SampleOut"
+      },
       "Save": {
         "properties": {
           "revision": {
@@ -1566,6 +2107,282 @@
           "revision"
         ],
         "title": "Send"
+      },
+      "SentenceOut": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "text",
+          "quote",
+          "flag"
+        ],
+        "title": "SentenceOut"
+      },
+      "Step": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/Found"
+            },
+            "type": "array",
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "at",
+          "found"
+        ],
+        "title": "Step"
+      },
+      "SuggestedLesson": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockOut"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "blocks",
+          "questions"
+        ],
+        "title": "SuggestedLesson"
+      },
+      "SuggestedQuestion": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/WrittenChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "prompt",
+          "quote",
+          "choices",
+          "flag"
+        ],
+        "title": "SuggestedQuestion"
+      },
+      "SuggestionLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "working",
+              "ready",
+              "failed"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "state"
+        ],
+        "title": "SuggestionLink",
+        "description": "A lesson that AI is drafting, or that waits for the editor. See suggestions.py."
+      },
+      "SuggestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id"
+          },
+          "course_title": {
+            "type": "string",
+            "title": "Course Title"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "prepared": {
+            "type": "boolean",
+            "title": "Prepared"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "working",
+              "ready",
+              "failed",
+              "added",
+              "discarded"
+            ],
+            "title": "State"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedLesson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_ask": {
+            "type": "boolean",
+            "title": "Can Ask"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "course_title",
+          "audience",
+          "source",
+          "prepared",
+          "state",
+          "round",
+          "note",
+          "problem",
+          "steps",
+          "lesson",
+          "can_ask",
+          "notes"
+        ],
+        "title": "SuggestionOut"
       },
       "Token": {
         "properties": {
@@ -1769,6 +2586,32 @@
           "restarts"
         ],
         "title": "VersionOut"
+      },
+      "WrittenChoice": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Why",
+            "description": "Why it is right or wrong, for the learner"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "why",
+          "correct"
+        ],
+        "title": "WrittenChoice"
       }
     },
     "securitySchemes": {

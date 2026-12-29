@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from .accounts import Editor
 from .db import Db
-from .models import Course, Draft, User, Version
+from .models import Course, Draft, Suggestion, User, Version
 from .sync import CourseFile, check_ids_are_free, replace_courses
 
 LONGEST = 500_000  # bytes for a whole course; the web app accepts forms up to 1 MB
@@ -97,12 +97,21 @@ class VersionLink(BaseModel):
     note: str
 
 
+class SuggestionLink(BaseModel):
+    """A lesson that AI is drafting, or that waits for the editor. See suggestions.py."""
+
+    id: UUID
+    title: str  # Empty until it is written.
+    state: Literal["waiting", "working", "ready", "failed"]
+
+
 class DraftOut(BaseModel):
     id: str
     revision: int
     content: Content
     problems: list[str]  # what to fix before it can be reviewed
     versions: list[VersionLink]  # newest first
+    suggestions: list[SuggestionLink]  # oldest first
     published: bool
 
 
@@ -351,6 +360,14 @@ def show_draft(db: Session, draft: Draft) -> DraftOut:
     versions = db.scalars(
         select(Version).where(Version.course_id == draft.course_id).order_by(Version.number.desc())
     )
+    suggestions = db.scalars(
+        select(Suggestion)
+        .where(
+            Suggestion.course_id == draft.course_id,
+            Suggestion.state.not_in(["added", "discarded"]),
+        )
+        .order_by(Suggestion.created_at)
+    )
     return DraftOut(
         id=draft.course_id,
         revision=draft.revision,
@@ -364,6 +381,10 @@ def show_draft(db: Session, draft: Draft) -> DraftOut:
                 note=version.note,
             )
             for version in versions
+        ],
+        suggestions=[
+            SuggestionLink(id=one.id, title=(one.lesson or {}).get("title", ""), state=one.state)
+            for one in suggestions
         ],
         published=is_published(db, draft.course_id),
     )

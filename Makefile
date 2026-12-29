@@ -1,6 +1,6 @@
 # The same commands for the web app (npm), and the API and the worker (uv). `make` lists them.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev stop database types check check-private test test-private test-web test-api test-worker test-browser check-reminders demo
+.PHONY: help setup dev stop database types check check-private test test-private test-web test-api test-worker test-browser check-reminders check-drafting demo
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 17
@@ -55,6 +55,9 @@ test-browser: database ## Test the built web app in every browser
 
 check-reminders: ## Check that an answer reaches its workflow, even if Temporal was down
 	./scripts/check-reminders.sh
+
+check-drafting: ## Check that AI's lessons arrive, even if everything stops halfway
+	./scripts/check-drafting.sh
 
 demo: ## Show a workflow surviving the loss of everything but its database
 	./scripts/restart-demo.sh

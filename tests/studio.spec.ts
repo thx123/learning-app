@@ -1,7 +1,6 @@
 // An editor writes a course, reviews it and publishes it, and a learner answers it.
-import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { checkLayout, signUp } from "./helpers";
+import { checkLayout, openStudio, signUp } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make accounts and courses in a deployed copy");
 
@@ -13,15 +12,6 @@ const LESSON = {
   right: "Check it, and cut it if you can't confirm it",
   wrong: "Keep it, because details get replies",
 };
-
-async function openStudio(page: Page) {
-  await page.goto("/sign-up/?next=/courses/");
-  const email = await signUp(page);
-  execFileSync("uv", ["run", "--directory", "api", "--locked", "python", "-m", "learning_api.editors", "add", email], {
-    env: { ...process.env, DATABASE_URL: process.env.BROWSER_DATABASE_URL },
-  });
-  await page.goto("/studio/");
-}
 
 async function createCourse(page: Page, title: string) {
   await page.getByLabel("Title of a new course").fill(title);

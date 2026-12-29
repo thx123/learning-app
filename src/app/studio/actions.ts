@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ApiError, type Schemas } from "../../lib/api";
-import { draftPath } from "../../lib/paths";
+import { draftPath, suggestionPath } from "../../lib/paths";
 
 export type Problem = { problem: string };
 
@@ -50,4 +50,37 @@ export async function takeDown(course: string): Promise<Partial<Problem>> {
   const reply = await change<Schemas["DraftOut"]>(`${address(course)}/take-down`, {});
   refresh();
   return "problem" in reply ? reply : {};
+}
+
+const suggestion = (course: string, id: string) => `${address(course)}/suggestions/${encodeURIComponent(id)}`;
+
+// These two answer where to go, instead of redirecting, so that the form can tell a lost connection
+// from a success.
+export async function suggestLesson(course: string, form: Schemas["NewSuggestion"]): Promise<Problem | { next: string }> {
+  const reply = await change<Schemas["SuggestionOut"]>(`${address(course)}/suggestions`, form);
+  return "id" in reply ? { next: suggestionPath(course, reply.id) } : reply;
+}
+
+export async function addToCourse(
+  course: string,
+  id: string,
+  keep: Schemas["Keep"],
+): Promise<Problem | { next: string }> {
+  const reply = await change<Schemas["Added"]>(`${suggestion(course, id)}/add`, keep);
+  if ("problem" in reply) return reply;
+  return { next: `${draftPath(course)}?lesson=${encodeURIComponent(reply.lesson_id)}` };
+}
+
+export async function askAgain(course: string, id: string, round: number, note: string): Promise<Partial<Problem>> {
+  return refreshAfter(`${suggestion(course, id)}/again`, { round, note });
+}
+
+export async function discardSuggestion(course: string, id: string, round: number): Promise<Partial<Problem>> {
+  return refreshAfter(`${suggestion(course, id)}/discard`, { round });
+}
+
+async function refreshAfter(path: string, body: unknown): Promise<Partial<Problem>> {
+  const reply = await change<Schemas["SuggestionOut"]>(path, body);
+  refresh();
+  return "id" in reply ? {} : reply;
 }

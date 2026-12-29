@@ -276,6 +276,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/studio/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Ai */
+        get: operations["read_ai_studio_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studio/courses/{course_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Lesson */
+        post: operations["suggest_lesson_studio_courses__course_id__suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studio/courses/{course_id}/suggestions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Suggestion */
+        get: operations["read_suggestion_studio_courses__course_id__suggestions__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studio/courses/{course_id}/suggestions/{id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Again
+         * @description Another round, with the change that the editor asks for.
+         */
+        post: operations["ask_again_studio_courses__course_id__suggestions__id__again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studio/courses/{course_id}/suggestions/{id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Course
+         * @description Puts what the editor kept at the end of the draft, where it can be edited like any other.
+         */
+        post: operations["add_to_course_studio_courses__course_id__suggestions__id__add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studio/courses/{course_id}/suggestions/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_studio_courses__course_id__suggestions__id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -297,6 +405,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Added */
+        Added: {
+            /** Lesson Id */
+            lesson_id: string;
+        };
+        /** Again */
+        Again: {
+            /** Round */
+            round: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** AiInfo */
+        AiInfo: {
+            /** Live */
+            live: boolean;
+            /** Samples */
+            samples: components["schemas"]["SampleOut"][];
+        };
         /** Answer */
         Answer: {
             /**
@@ -308,6 +438,16 @@ export interface components {
             choice: string;
             /** Learner */
             learner: string;
+        };
+        /** BlockOut */
+        BlockOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heading" | "paragraph" | "list";
+            /** Sentences */
+            sentences: components["schemas"]["SentenceOut"][];
         };
         /** Choice */
         Choice: {
@@ -381,6 +521,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Discard */
+        Discard: {
+            /** Round */
+            round: number;
+        };
         /** DraftLink */
         DraftLink: {
             /** Id */
@@ -410,6 +555,8 @@ export interface components {
             problems: string[];
             /** Versions */
             versions: components["schemas"]["VersionLink"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionLink"][];
             /** Published */
             published: boolean;
         };
@@ -427,10 +574,26 @@ export interface components {
             /** Solved */
             solved: boolean;
         };
+        /** Found */
+        Found: {
+            /** Text */
+            text: string;
+            /** Reason */
+            reason: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Keep */
+        Keep: {
+            /** Round */
+            round: number;
+            /** Sentences */
+            sentences: number[];
+            /** Questions */
+            questions: number[];
         };
         /** LessonChange */
         LessonChange: {
@@ -507,6 +670,18 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** NewSuggestion */
+        NewSuggestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Source */
+            source: string;
+            /** Audience */
+            audience: string;
+        };
         /** NextLesson */
         NextLesson: {
             /**
@@ -581,6 +756,15 @@ export interface components {
             /** Next At */
             next_at: string | null;
         };
+        /** SampleOut */
+        SampleOut: {
+            /** Name */
+            name: string;
+            /** Audience */
+            audience: string;
+            /** Source */
+            source: string;
+        };
         /** Save */
         Save: {
             /** Revision */
@@ -591,6 +775,107 @@ export interface components {
         Send: {
             /** Revision */
             revision: number;
+        };
+        /** SentenceOut */
+        SentenceOut: {
+            /** Number */
+            number: number | null;
+            /** Text */
+            text: string;
+            /** Quote */
+            quote: string;
+            /** Flag */
+            flag: string | null;
+        };
+        /** Step */
+        Step: {
+            /** Text */
+            text: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Found */
+            found: components["schemas"]["Found"][];
+        };
+        /** SuggestedLesson */
+        SuggestedLesson: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Blocks */
+            blocks: components["schemas"]["BlockOut"][];
+            /** Questions */
+            questions: components["schemas"]["SuggestedQuestion"][];
+        };
+        /** SuggestedQuestion */
+        SuggestedQuestion: {
+            /** Number */
+            number: number;
+            /** Prompt */
+            prompt: string;
+            /** Quote */
+            quote: string;
+            /** Choices */
+            choices: components["schemas"]["WrittenChoice"][];
+            /** Flag */
+            flag: string | null;
+        };
+        /**
+         * SuggestionLink
+         * @description A lesson that AI is drafting, or that waits for the editor. See suggestions.py.
+         */
+        SuggestionLink: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "working" | "ready" | "failed";
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Course Id */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Audience */
+            audience: string;
+            /** Source */
+            source: string;
+            /** Prepared */
+            prepared: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "working" | "ready" | "failed" | "added" | "discarded";
+            /** Round */
+            round: number;
+            /** Note */
+            note: string;
+            /** Problem */
+            problem: string;
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            lesson: components["schemas"]["SuggestedLesson"] | null;
+            /** Can Ask */
+            can_ask: boolean;
+            /** Notes */
+            notes: string[];
         };
         /** Token */
         Token: {
@@ -663,6 +948,18 @@ export interface components {
             changes: components["schemas"]["LessonChange"][];
             /** Restarts */
             restarts: string[];
+        };
+        /** WrittenChoice */
+        WrittenChoice: {
+            /** Text */
+            text: string;
+            /**
+             * Why
+             * @description Why it is right or wrong, for the learner
+             */
+            why: string;
+            /** Correct */
+            correct: boolean;
         };
     };
     responses: never;
@@ -1166,6 +1463,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_ai_studio_ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiInfo"];
+                };
+            };
+        };
+    };
+    suggest_lesson_studio_courses__course_id__suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSuggestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_suggestion_studio_courses__course_id__suggestions__id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_again_studio_courses__course_id__suggestions__id__again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Again"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_course_studio_courses__course_id__suggestions__id__add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Keep"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Added"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_studio_courses__course_id__suggestions__id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Discard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"];
                 };
             };
             /** @description Validation Error */

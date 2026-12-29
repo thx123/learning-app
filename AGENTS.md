@@ -7,7 +7,7 @@ A public web app for learning Python and AI skills for work. Next.js (App Router
 * This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` before using one of its features.
 * Import `src/lib/lab.ts` only in server code. It loads every topic.
 * `trailingSlash` in `next.config.ts` keeps the lab's relative links working. `/python/` breaks without it.
-* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too. After a change to `worker/` or `forward.py`, run `make check-reminders`.
+* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too. After a change to `worker/` or `forward.py`, run `make check-reminders` and `make check-drafting`.
 
 ## Build tools
 
@@ -29,7 +29,7 @@ The steps are:
 6. A timeline that shows what each workflow has done and what it is waiting for.
 7. Deployment, and a page on how it is built.
 8. A course studio: editors write a course in the app, preview it, and publish a version once it is approved. (Built.)
-9. A second workflow that drafts a lesson from a source with AI, checks it, and waits for an editor, with evals.
+9. A second workflow that drafts a lesson from a source with AI, checks it, and waits for an editor. (Built, with prepared answers. It has not run with a real AI service yet, and has no evals.)
 10. What learners miss, shown to editors, with a suggested fix.
 
 Rules for the API:
@@ -41,6 +41,8 @@ Rules for the API:
 * Courses come from two places. The ones in `api/src/learning_api/content/` are reviewed in pull requests, and the database only has a copy. The ones from the studio live in the database: `studio.py` publishes a version only after an editor approves it. A version's content never changes.
 * Never reuse the id of a removed exercise. In the studio, the API makes the ids and never trusts one from the browser.
 * Treat what an editor or AI writes as untrusted: it is text and data, never HTML or code that the app runs. Every route in `studio.py` needs an editor.
+* AI only suggests. What it writes reaches a course when an editor adds it, and learners when an editor approves a version. Each sentence keeps the source passage it quotes, and `drafting.py` checks it.
+* Every AI call goes through `ai.py`, which counts the most it can cost before making it. Only the drafter gets the key. Without one, answers come from `samples/`, and the pages say so. Never show prepared answers as live ones.
 * Before the app is deployed, sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
 Rules for the workflow:
@@ -48,7 +50,7 @@ Rules for the workflow:
 * The app's tables hold what the learner did. The workflow decides what happens next. Temporal's own database is separate, and the app never reads it.
 * Learning must keep working when Temporal is down. The app saves first, in the answer and `outbox` together, and `forward.py` catches up later.
 * The app sends the learner's whole progress with a version, never single answers. It says when an exercise is due (`mastery.py`). The workflow only decides when to send something about it.
-* Temporal keeps what it gets for years. Send ids, results and times, never an email address or a learner's words.
+* Temporal keeps what it gets for years. Send ids, results and times, never an email address, a learner's words or an editor's source. That includes errors, whose text can quote them.
 * Workflows that are already running must survive every change to the code. `worker/tests/test_replay.py` checks this. If it fails, put the change behind `workflow.patched()`; never replace the saved history.
 
 <!-- BEGIN:nextjs-agent-rules -->

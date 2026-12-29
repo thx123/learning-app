@@ -11,6 +11,7 @@ import pytest
 from temporalio.client import WorkflowHistory
 from temporalio.worker import Replayer
 
+from learning_worker.drafting import DraftingWorkflow
 from learning_worker.messages import workflow_id
 from learning_worker.workflow import LearnerWorkflow
 
@@ -24,4 +25,4 @@ def test_there_are_histories():
 @pytest.mark.parametrize("path", histories, ids=lambda path: path.stem)
 async def test_old_runs_still_replay(path):
     history = WorkflowHistory.from_json(workflow_id("ada"), path.read_text())
-    await Replayer(workflows=[LearnerWorkflow]).replay_workflow(history)
+    await Replayer(workflows=[LearnerWorkflow, DraftingWorkflow]).replay_workflow(history)

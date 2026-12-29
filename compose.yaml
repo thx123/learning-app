@@ -75,7 +75,9 @@ services:
   api:
     build: ./api
     depends_on: { create-app-databases: { condition: service_completed_successfully } }
-    environment: { DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app" }
+    environment:
+      DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app"
+      AI: "${AI:-saved}"
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health')"]
@@ -83,7 +85,7 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Tells the workflows about answers. It waits for Temporal itself, so the API doesn't have to.
+  # Tells the workflows about answers, and about lessons that AI should draft. It waits for Temporal itself, so the API doesn't have to.
   forwarder:
     build: ./api
     command: ["python", "-m", "learning_api.forward"]
@@ -91,6 +93,22 @@ services:
     environment:
       DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app"
       TEMPORAL_ADDRESS: "temporal:7233"
+    restart: unless-stopped
+
+  # Has AI write and check lessons, when the drafting workflow asks for it. No other service gets the
+  # key. Without one it uses prepared answers, and nothing goes to the internet. See .env.example.
+  drafter:
+    build: ./api
+    command: ["python", "-m", "learning_api.draft_worker"]
+    depends_on:
+      api: { condition: service_healthy }
+      create-namespace: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: "postgresql+psycopg://learning:learning@postgres/learning_app"
+      TEMPORAL_ADDRESS: "temporal:7233"
+      AI: "${AI:-saved}"
+      AI_MONTHLY_LIMIT: "${AI_MONTHLY_LIMIT:-5}"
+    env_file: [{ path: .env.drafter, required: false }] # Has the key. Next.js would read .env too.
     restart: unless-stopped
 
 volumes:

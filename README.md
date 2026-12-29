@@ -15,6 +15,19 @@ Create an account in the app, then make it an editor:
 docker compose exec api python -m learning_api.editors add you@example.com
 ```
 
+### Drafting with AI
+
+An editor can also paste something that an expert wrote and say who it is for. AI then drafts one lesson from it, and every sentence shows the passage behind it.
+
+1. AI writes the lesson, quoting the source for each fact.
+2. The app checks that each quote is really in the source, and looks for weak questions, such as one whose right answer is the longest. AI then checks separately whether each quote says what its sentence says.
+3. If something is wrong, AI gets one chance to fix it. What is still wrong is shown to the editor, and left out unless they decide otherwise.
+4. The editor chooses what to keep, or asks for a change. Nothing reaches learners without the usual review.
+
+A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. `make check-drafting` deletes every container halfway, and the lesson still comes.
+
+Without a key, this works with one example, and nothing goes to an AI service. Claude wrote the example's answers in advance, with a few mistakes on purpose, so that the checks have something to find. For any other source, make the two files that `.env.example` describes: `.env` turns Gemini on, and `.env.drafter` holds the key, which only the drafting process gets. Each call counts against a monthly limit before it is made, and the app stops at that limit. The code for Gemini follows its documentation, and is only tested against a stand-in so far.
+
 ## How it fits together
 
 ```
@@ -93,7 +106,7 @@ APP_URL=https://... make test-browser      # tests a deployed copy
 | [`api/`](api/README.md) | Accounts, courses and answers, in Python |
 | [`worker/`](worker/README.md) | The Temporal workflow, in Python |
 | [`temporal/`](temporal/README.md) | Setup for the local Temporal server that `compose.yaml` starts |
-| [`scripts/`](scripts/README.md) | The restart demo, the search for private details, and the command that updates Python Lab |
+| [`scripts/`](scripts/README.md) | The checks that stop everything halfway, the search for private details, and the command that updates Python Lab |
 | [`tests/`](tests/README.md) | Browser tests |
 | `.githooks/` | Runs the search for private details before each commit. `make setup` turns it on |
 | [`.github/workflows/`](.github/workflows/README.md) | CI |
