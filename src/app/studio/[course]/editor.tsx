@@ -100,7 +100,7 @@ export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
               return (
                 <li key={lesson.key}>
                   <span className="name">
-                    {name} {mark && <span className="mark">{mark}</span>}
+                    {name} {mark && <span className="tag">{mark}</span>}
                   </span>
                   <span className="row">
                     <Link className="next quiet" href={editLessonPath(id, lesson.id)} aria-label={`Edit ${name}`}>

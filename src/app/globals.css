@@ -505,13 +505,6 @@ section:has(> .outline) {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.mark {
-  padding: 0.1rem 0.5rem;
-  border: 1px solid;
-  border-radius: 99px;
-  color: var(--blue);
-  font-size: 0.875rem;
-}
 .question {
   width: 100%;
   min-width: 0;
@@ -576,13 +569,48 @@ section:has(> .outline) {
   margin: 0;
   font-size: 1.0625rem;
 }
+.version {
+  overflow-wrap: anywhere;
+}
+.outcome {
+  margin-bottom: 3rem;
+}
+.review-lesson {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.review-lesson > h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.review-lesson summary,
+.unchanged > summary,
+.send-back > summary {
+  padding-block: 0.6rem;
+  cursor: pointer;
+}
+.unchanged {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+}
+.send-back {
+  width: 100%;
+}
+.tag {
+  display: inline-block;
+  padding: 0 0.6rem;
+  border: 1px solid var(--blue);
+  border-radius: 99px;
+  color: var(--blue);
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
 .lines {
   padding: 0;
   list-style: none;
-}
-.lessons .lines span {
-  display: inline;
-  color: inherit;
 }
 .lines li {
   padding: 0.2rem 0.5rem;
@@ -595,7 +623,6 @@ section:has(> .outline) {
   border-color: var(--red);
   text-decoration: line-through;
 }
-.lessons .lines .hidden,
 .hidden {
   position: absolute;
   width: 1px;
