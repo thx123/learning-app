@@ -48,7 +48,7 @@ When it says Ready below, open:
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
-4. Choose **Send for review**, look at what changed, then **Approve and publish**.
+4. Choose **Send for review** at the bottom, look at what changed, then **Approve and publish**.
 5. Choose **See the course**, open the new lesson and answer its questions, as a learner would.
 6. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
 

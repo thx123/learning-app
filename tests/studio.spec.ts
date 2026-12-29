@@ -47,7 +47,8 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
   await openStudio(page);
   await createCourse(page, "AI for sales");
   await page.getByRole("button", { name: "Send for review" }).click();
-  await expect(status(page)).toHaveText("Fix what is listed below first.");
+  await expect(status(page)).toHaveText("Fix what is listed above first.");
+  await expect(page.locator("summary", { hasText: "Before it can be reviewed" })).toBeFocused();
   await expect(page.getByText("The course needs a lesson.")).toBeVisible();
 
   await writeLesson(page);
@@ -118,6 +119,7 @@ test("the draft says what learners see, and what to do next", async ({ page }) =
   await expect(intro).toContainText("Learners don't see your latest changes yet.");
   await page.getByLabel("Course title").fill("AI for sales");
   await expect(status(page)).toHaveText("Saved."); // Back to what learners see.
+  await expect(page.getByRole("button", { name: "Send for review" })).toHaveCount(0);
   await expect(intro).toContainText("Published. Learners see exactly this.");
 
   await page.getByLabel("Course title").fill("AI for sales teams");

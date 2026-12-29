@@ -34,6 +34,8 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
   const [isSending, setSending] = useState(false);
   const [chosen, setChosen] = useState((content.lessons.find(lesson => lesson.id === open) ?? content.lessons[0])?.key);
   const [message, setMessage] = useState("");
+  const [tooEarly, setTooEarly] = useState(0); // How often it was sent before it was finished.
+  const problemList = useRef<HTMLElement>(null);
   const [pending, startTransition] = useTransition();
   // The same as the states above, for code that runs after a wait.
   const latest = useRef({ content, stored: content, draft });
@@ -93,11 +95,19 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
   async function send(): Promise<string | undefined> {
     if (!(await save())) return "Your changes aren't saved, so nothing was sent. Try again.";
     const { problems, revision } = latest.current.draft;
-    if (problems.length) return "Fix what is listed below first.";
+    if (problems.length) {
+      setTooEarly(count => count + 1);
+      return "Fix what is listed above first.";
+    }
     const reply = await sendForReview(draft.id, revision).catch(() => FAILED);
     if ("problem" in reply) return reply.problem;
     router.push(versionPath(draft.id, reply.number));
   }
+
+  // The list is at the top of a long page, and the button at the bottom of the window.
+  useEffect(() => {
+    if (tooEarly) problemList.current?.focus();
+  }, [tooEarly]);
 
   // Saves by itself after a short pause. After a problem it waits for the next change, instead of
   // trying forever.
@@ -134,6 +144,7 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
 
   const index = content.lessons.findIndex(lesson => lesson.key === chosen);
   const lesson = content.lessons[index];
+  const hasNews = isChanged || saved.unsent; // Something that learners, or the reviewer, don't have yet.
   const canPublish = saved.unsent && saved.problems.length === 0;
   // What a demo is about, until the guest has done it.
   const showsNextStep = isGuest && content.lessons.length < 2 && draft.suggestions.length === 0;
@@ -144,27 +155,18 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
         <h1>{content.title || "Untitled"}</h1>
         <Standing draft={draft} unsent={saved.unsent} />
       </header>
-      <div className="save">
-        <button type="button" onClick={onSave} disabled={pending || !isChanged}>
-          Save
-        </button>
-        <button type="button" className={canPublish ? undefined : "quiet"} onClick={onSend} disabled={pending}>
-          Send for review
-        </button>
-        <p role="status">{message || (isChanged ? "You have changes that aren't saved." : "")}</p>
-      </div>
       {showsNextStep && (
         <section className="card" aria-labelledby="next-step">
-          <h2 id="next-step">Next: let AI draft a lesson</h2>
+          <h2 id="next-step">Let AI draft a lesson</h2>
           <p>An expert&apos;s notes are ready for it. You check what it writes before it goes into the course.</p>
-          <Link className="next" href={aiPath(draft.id)}>
+          <Link className={canPublish ? "next quiet" : "next"} href={aiPath(draft.id)}>
             Draft a lesson with AI
           </Link>
         </section>
       )}
       {saved.problems.length > 0 && (
         <details className="card" open>
-          <summary>Before it can be reviewed: {saved.problems.length}</summary>
+          <summary ref={problemList}>Before it can be reviewed: {saved.problems.length}</summary>
           <ul>
             {saved.problems.map(problem => (
               <li key={problem}>{problem}</li>
@@ -286,6 +288,22 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
         {lesson && <Preview key={lesson.key} lesson={lesson} />}
       </div>
       <History draft={draft} />
+      {/* Last on the page, so that nothing moves when the buttons appear. It stays at the bottom of the window. */}
+      <div className="save">
+        <p role="status">
+          {message || (isChanged ? "You have changes that aren't saved." : saved.unsent ? "Not published yet." : "")}
+        </p>
+        {hasNews && (
+          <div className="row">
+            <button type="button" onClick={onSave} disabled={pending || !isChanged}>
+              Save
+            </button>
+            <button type="button" className={canPublish ? undefined : "quiet"} onClick={onSend} disabled={pending}>
+              Send for review
+            </button>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
@@ -300,7 +318,7 @@ function Standing({ draft: { id, versions, published }, unsent }: { draft: Draft
   } else if (published) {
     text = unsent
       ? "Learners don't see your latest changes yet. To publish them, send the course for review."
-      : "Published. Learners see exactly this.";
+      : "Published. Learners see exactly this. Change anything below, then send it for review.";
   }
   return (
     <p>

@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   // Files in public/ are not served for a folder's address, only for their own.
   rewrites: async () => [{ source: "/python", destination: "/python/index.html" }],
   poweredByHeader: false,
+  devIndicators: false, // Its badge would cover buttons. Errors still show.
 };
 
 export default nextConfig;
