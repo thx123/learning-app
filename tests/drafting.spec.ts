@@ -1,7 +1,7 @@
 // AI drafts a lesson from a source, and an editor decides what goes into the course. The answers
 // are prepared, so nothing goes to an AI service.
 import { expect, test, type Page } from "@playwright/test";
-import { checkLayout, openStudio, runInApi } from "./helpers";
+import { checkLayout, openStudio, runInApi, SAVED } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make accounts and courses in a deployed copy");
 
@@ -56,7 +56,7 @@ test("the editor asks for a change, and can discard the lesson", async ({ page }
   runInApi("tests/draft_now.py", new URL(lesson).pathname.split("/").at(-2)!);
   await expect(list).toContainText("Ready for you to check"); // Without a reload.
   await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
-  await expect(page.locator(".save").getByRole("status")).toHaveText("Saved.");
+  await expect(page.locator(".save").getByRole("status")).toHaveText(SAVED);
   await page.goto(lesson);
   await page.getByRole("button", { name: "Ask AI to change it" }).click();
   await expect(page.getByText("You asked for: “Make it shorter")).toBeVisible();

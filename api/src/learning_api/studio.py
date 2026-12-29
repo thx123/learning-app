@@ -117,6 +117,7 @@ class DraftOut(BaseModel):
     versions: list[VersionLink]  # newest first
     suggestions: list[SuggestionLink]  # oldest first
     published: bool
+    unsent: bool  # whether it differs from the version that waits, or else from what learners see
 
 
 class DraftLink(BaseModel):
@@ -385,7 +386,11 @@ def show_draft(db: Session, draft: Draft) -> DraftOut:
     content = Content.model_validate(draft.content)
     versions = db.scalars(
         select(Version).where(Version.course_id == draft.course_id).order_by(Version.number.desc())
-    )
+    ).all()
+    published = is_published(db, draft.course_id)
+    sent = next((version for version in versions if version.state == "waiting"), None)
+    if sent is None and published:
+        sent = next((version for version in versions if version.state == "approved"), None)
     suggestions = db.scalars(
         select(Suggestion)
         .where(
@@ -412,7 +417,8 @@ def show_draft(db: Session, draft: Draft) -> DraftOut:
             SuggestionLink(id=one.id, title=(one.lesson or {}).get("title", ""), state=one.state)
             for one in suggestions
         ],
-        published=is_published(db, draft.course_id),
+        published=published,
+        unsent=sent is None or Content.model_validate(sent.content) != content,
     )
 
 

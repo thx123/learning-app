@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
+// What the studio says after it saved something that learners don't see yet.
+export const SAVED = "Saved. To publish it, send it for review.";
 export const PASSWORD = "correct horse battery";
 
 export async function signUp(page: Page) {

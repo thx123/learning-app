@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { Schemas } from "../../../../lib/api";
+import { findLearner, type Schemas } from "../../../../lib/api";
 import { coursePath, draftPath } from "../../../../lib/paths";
 import { readVersion } from "../../../../lib/studio";
 import { LessonBody } from "../../../courses/lesson-body";
@@ -46,7 +46,7 @@ function Changes({ since, changes }: { since: number; changes: Schemas["LessonCh
 
 export default async function VersionPage({ params }: PageProps<"/studio/[course]/[version]">) {
   const { course, version: asked } = await params;
-  const version = await readVersion(course, asked);
+  const [version, learner] = await Promise.all([readVersion(course, asked), findLearner()]);
   const { number, state, content, sent_by, decided_by, note, compared_with, changes, restarts } = version;
   return (
     <main className="narrow">
@@ -68,7 +68,16 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
           </p>
         )}
         {note && <p>“{note}”</p>}
-        {state === "waiting" && <DecisionForm course={course} version={number} />}
+        {state === "waiting" && (
+          <>
+            <p>
+              {learner?.guest_until
+                ? "In this demo, you are the reviewer too. Approve it to publish it."
+                : "Learners see it once an editor approves it. You can do that too."}
+            </p>
+            <DecisionForm course={course} version={number} />
+          </>
+        )}
         {state === "approved" && (
           <p>
             <Link href={coursePath(course)}>See the course</Link>

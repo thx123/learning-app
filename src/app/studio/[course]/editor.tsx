@@ -70,7 +70,7 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
     setSaved(reply);
     setContent(now.content);
     setChanged(!isLatest);
-    if (isLatest) setMessage("Saved.");
+    if (isLatest) setMessage(reply.unsent ? "Saved. To publish it, send it for review." : "Saved.");
     return isLatest;
   }
 
@@ -139,15 +139,7 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
     <main>
       <header>
         <h1>{content.title || "Untitled"}</h1>
-        <p>
-          {draft.published ? (
-            <>
-              Learners see the last approved version. <Link href={coursePath(draft.id)}>See the course</Link>
-            </>
-          ) : (
-            "Not published. Only editors see this."
-          )}
-        </p>
+        <Standing draft={draft} unsent={saved.unsent} />
       </header>
       <div className="save">
         <button type="button" onClick={onSave} disabled={pending || !isChanged}>
@@ -281,6 +273,26 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
       </div>
       <History draft={draft} />
     </main>
+  );
+}
+
+// Where the course is on its way to learners, and what to do next.
+function Standing({ draft: { id, versions, published }, unsent }: { draft: Draft; unsent: boolean }) {
+  const waiting = versions.find(({ state }) => state === "waiting")?.number;
+  let text = "Not published. Only editors see this. To publish it, send it for review.";
+  if (waiting) {
+    text = `Version ${waiting} is waiting for a review.`;
+    if (unsent) text += " It doesn't have your latest changes. To include them, send it for review again.";
+  } else if (published) {
+    text = unsent
+      ? "Learners don't see your latest changes yet. To publish them, send the course for review."
+      : "Published. Learners see exactly this.";
+  }
+  return (
+    <p>
+      {text} {waiting && <Link href={versionPath(id, waiting)}>Review version {waiting}</Link>}{" "}
+      {published && <Link href={coursePath(id)}>See the course</Link>}
+    </p>
   );
 }
 

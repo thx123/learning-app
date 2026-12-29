@@ -1648,6 +1648,10 @@
           "published": {
             "type": "boolean",
             "title": "Published"
+          },
+          "unsent": {
+            "type": "boolean",
+            "title": "Unsent"
           }
         },
         "type": "object",
@@ -1658,7 +1662,8 @@
           "problems",
           "versions",
           "suggestions",
-          "published"
+          "published",
+          "unsent"
         ],
         "title": "DraftOut"
       },
