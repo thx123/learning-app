@@ -34,13 +34,27 @@ async function writeLesson(page: Page) {
   await second!.getByLabel("Right answer").check();
 }
 
+// In the lesson that was just added.
+async function writeSecondLesson(page: Page) {
+  await page.getByLabel("Lesson title").fill("Follow up once");
+  await page.getByLabel("Lesson summary").fill("Ask again, politely.");
+  await page.getByLabel("Lesson text").fill("One short follow up is enough.");
+  await page.getByLabel("Question", { exact: true }).fill("No reply after a week. What now?");
+  const [first, second] = [1, 2].map(n => page.getByRole("group", { name: `Choice ${n}`, exact: true }));
+  await first!.getByLabel("Choice", { exact: true }).fill("Send one short note");
+  await first!.getByLabel("Why").fill("It is easy to answer.");
+  await first!.getByLabel("Right answer").check();
+  await second!.getByLabel("Choice", { exact: true }).fill("Write every day");
+  await second!.getByLabel("Why").fill("It loses the buyer.");
+}
+
 const status = (page: Page) => page.locator(".save").getByRole("status");
 
 async function publish(page: Page) {
   await page.getByRole("button", { name: "Send for review" }).click();
-  await expect(page.getByRole("heading", { name: /waiting for a review/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Review version/ })).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
-  await expect(page.getByRole("heading", { name: /^Version \d+: approved/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Version \d+ is live$/ })).toBeVisible();
 }
 
 test("an editor writes a course, publishes it, and a learner answers it", async ({ page, browser }) => {
@@ -59,8 +73,10 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
   await expect(preview.getByRole("status")).toContainText("Right. You are the one who signs");
 
   await publish(page);
-  await page.getByRole("link", { name: "See the course" }).click();
-  await expect(page).toHaveURL(/\/courses\/ai-for-sales-/);
+  await page.getByRole("link", { name: "Try the new lesson" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: LESSON.title })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "AI for sales" }).click();
+  await expect(page).toHaveURL(/\/courses\/ai-for-sales-[^/]+\/$/);
   const address = page.url();
 
   const guest = await (await browser.newContext()).newPage();
@@ -83,25 +99,104 @@ test("a course that was sent back is changed, and the reviewer sees the differen
   await writeLesson(page);
   await publish(page);
 
-  await page.getByRole("link", { name: "Back to the draft" }).click();
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
   await page.getByLabel("Lesson text").fill(LESSON.body.replace("busy buyer", "busy person"));
   await page.getByRole("button", { name: "Send for review" }).click();
   const changes = page.getByRole("region", { name: "Changes since version 1" });
   await expect(page.getByText("learners start it again")).toHaveCount(0);
   await expect(changes).toContainText("Added: A busy person reads the first line");
-  await page.getByRole("button", { name: "Send back" }).click();
+  await expect(changes.getByRole("region", { name: LESSON.title })).toContainText("Changed");
+  const note = page.getByLabel("Note to the author");
+  await expect(note).toBeHidden();
+  await page.getByText("Send back with a note").click();
+  await page.getByRole("button", { name: "Send back", exact: true }).click();
   await expect(page.getByText("Say what should change.")).toBeVisible();
-  await page.getByLabel("Note to the author").fill("Say buyer, as elsewhere.");
-  await page.getByRole("button", { name: "Send back" }).click();
-  await expect(page.getByRole("heading", { name: "Version 2: sent back" })).toBeVisible();
-
-  await page.getByRole("link", { name: "Back to the draft" }).click();
+  await expect(note).toBeFocused();
+  await note.fill("Say buyer, as elsewhere.");
+  await page.getByRole("button", { name: "Send back", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Version 2 was sent back" })).toBeFocused();
   await expect(page.getByText("“Say buyer, as elsewhere.”")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+  await expect(page.getByText("“Say buyer, as elsewhere.”")).toBeVisible();
+  // Not by label: after a reload, the label's text includes what is in the field.
+  await page.getByRole("textbox", { name: "Question", exact: true }).fill("Which line should open the email?");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("learners start it again: “Which line should open the email?”")).toBeVisible();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByRole("link", { name: "Try the changed lesson" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
   page.on("dialog", dialog => dialog.accept());
   const course = await page.getByRole("link", { name: "See the course" }).getAttribute("href");
   await page.getByRole("button", { name: "Take the course down" }).click();
   await expect(page.getByText("Not published. Only editors see this.")).toBeVisible();
   expect((await page.goto(course!))?.status()).toBe(404);
+});
+
+test("a new lesson is shown before the decision, and opens once it is live", async ({ page }) => {
+  await openStudio(page);
+  await createCourse(page, "AI for sales");
+  await writeLesson(page);
+  await publish(page);
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+  await page.getByRole("button", { name: "Add a lesson" }).click();
+  await writeSecondLesson(page);
+  await page.getByRole("button", { name: "Send for review" }).click();
+
+  const changes = page.getByRole("region", { name: "Changes since version 1" });
+  const added = changes.getByRole("region", { name: "Follow up once" });
+  await expect(added).toContainText("New");
+  await expect(added.getByRole("article")).toContainText("One short follow up is enough.");
+  const same = changes.getByRole("region", { name: LESSON.title });
+  await expect(same).toBeHidden();
+  await changes.getByText("1 lesson without changes").click();
+  await expect(same).toBeVisible();
+  await expect(page.getByRole("main")).toHaveText(/Changes since version 1.*Follow up once.*Approve and publish/s);
+
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Version 2 is live" })).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole("link", { name: "Try the new lesson" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Follow up once" })).toBeVisible();
+});
+
+test("only the version that learners see says it is live", async ({ page }) => {
+  await openStudio(page);
+  await createCourse(page, "AI for sales");
+  await writeLesson(page);
+  await publish(page);
+  const first = page.url();
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+  await page.getByLabel("Course title").fill("AI for sales teams");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Review version 2" })).toBeVisible();
+  const second = page.url();
+  await expect(page.getByRole("region", { name: "The course itself" })).toContainText("Added: Title: AI for sales teams");
+  await page.getByRole("link", { name: "Back to AI for sales teams" }).click();
+  await page.getByLabel("Course title").fill("AI for selling");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Review version 3" })).toBeVisible();
+
+  await page.goto(second);
+  await expect(page.getByRole("heading", { level: 1, name: "Version 2 was replaced" })).toBeVisible();
+  await page.getByRole("link", { name: "See version 3" }).click();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Version 3 is live" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "See the course" })).toBeVisible(); // No lesson to point at.
+
+  await page.goto(first);
+  await expect(page.getByRole("heading", { level: 1, name: "Version 1 was approved" })).toBeVisible();
+  await expect(page.getByText("Learners see version 3 now.")).toBeVisible();
+  await expect(page.getByText("is live")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+  page.on("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Take the course down" }).click();
+  await expect(page.getByText("Not published. Only editors see this.")).toBeVisible();
+  await page.getByRole("link", { name: "Version 3" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Version 3 was approved" })).toBeVisible();
+  await expect(page.getByText("The course was taken down, so learners don't see it.")).toBeVisible();
 });
 
 test("the draft says what learners see, and what to do next", async ({ page }) => {
@@ -111,7 +206,7 @@ test("the draft says what learners see, and what to do next", async ({ page }) =
   const intro = page.locator("main > header");
   await expect(intro).toContainText("To publish it, send it for review.");
   await publish(page);
-  await page.getByRole("link", { name: "Back to the draft" }).click();
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
   await expect(intro).toContainText("Published. Learners see exactly this.");
 
   await page.getByLabel("Course title").fill("AI for sales teams");
@@ -132,7 +227,7 @@ test("the draft says what learners see, and what to do next", async ({ page }) =
   await page.getByLabel("Course summary").fill("Sell without making things up.");
   await expect(intro).toContainText("It doesn't have your latest changes.");
   await intro.getByRole("link", { name: "Review version 2" }).click();
-  await expect(page.getByRole("heading", { name: "Version 2: waiting for a review" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Review version 2" })).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
 });
@@ -227,7 +322,7 @@ test("a course can't be changed while it is being sent", async ({ page }) => {
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.locator(".panes")).toHaveAttribute("inert");
   letGo();
-  await expect(page.getByRole("heading", { name: /waiting for a review/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Review version 1" })).toBeVisible();
 });
 
 test("what an editor writes can't run or load anything", async ({ page }) => {
@@ -282,6 +377,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByLabel("Lesson summary").fill("Something else");
     await page.getByRole("button", { name: "Send for review" }).click();
     await expect(page.getByRole("region", { name: "Changes since version 1" })).toBeVisible();
+    await page.getByText("The whole lesson").click();
+    await page.getByText("Send back with a note").click();
     await checkLayout(page, { axe });
     for (const path of ["/studio/", "/courses/"]) {
       await page.goto(path);

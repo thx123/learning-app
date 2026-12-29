@@ -41,8 +41,8 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
   await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
-  await page.getByRole("link", { name: "See the course" }).click();
-  await page.getByRole("link", { name: "Write a first email that is worth reading" }).first().click();
+  await page.getByRole("link", { name: "Try the changed lesson" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Write a first email that is worth reading" })).toBeVisible();
   await page.getByLabel("Check it, and cut it if you can't confirm it").check();
   await page.getByRole("button", { name: "Check" }).first().click();
   await expect(page.getByText("You sign the email, so every fact in it is yours.")).toBeVisible();
