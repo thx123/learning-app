@@ -174,3 +174,7 @@ APP_URL=https://... make test-browser      # tests a deployed copy
 ## Python Lab
 
 [Python Lab](https://github.com/thx123/python-lab) is plain HTML, CSS and JavaScript, and also has its own site. The app serves an unchanged copy at `/python/`, and `public/python/source.json` records which commit it came from.
+
+## JavaScript Lab
+
+[JavaScript Lab](https://thx123.github.io/javascript-lab/) is a sister project with [its own repo](https://github.com/thx123/javascript-lab), and is not part of this app. It teaches how JavaScript works with a web page: small examples that grow step by step, project code to trace, and a map of topics.
