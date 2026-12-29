@@ -18,7 +18,8 @@ export async function signUp(page: Page) {
 
 // Runs Python in api/, on the browser tests' own database.
 export function runInApi(...options: string[]) {
-  execFileSync("uv", ["run", "--directory", "api", "--locked", "python", ...options], {
+  return execFileSync("uv", ["run", "--directory", "api", "--locked", "python", ...options], {
+    encoding: "utf8",
     env: { ...process.env, DATABASE_URL: process.env.BROWSER_DATABASE_URL },
   });
 }

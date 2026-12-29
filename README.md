@@ -28,6 +28,20 @@ A Temporal workflow runs these steps, retries while the AI service is busy, and 
 
 Without a key, this works with one example, and nothing goes to an AI service. Claude wrote the example's answers in advance, with a few mistakes on purpose, so that the checks have something to find. For any other source, make the two files that `.env.example` describes: `.env` turns Gemini on, and `.env.drafter` holds the key, which only the drafting process gets. Each call counts against a monthly limit before it is made, and the app stops at that limit. The code for Gemini follows its documentation, and is only tested against a stand-in so far.
 
+### Letting people try it
+
+A private link lets people try the studio without an account:
+
+```bash
+docker compose exec api python -m learning_api.demo add "Harbor Lane" --days 30 --guests 50
+docker compose exec api python -m learning_api.demo list
+docker compose exec api python -m learning_api.demo stop "Harbor Lane"
+```
+
+`add` prints the link once, because the app only keeps a hash of it. Each person who starts gets a space of their own with a short course in it. Nobody else sees what they make, and it is deleted after 7 days. A guest can make 5 courses and ask for 10 lessons from AI. Of those, a real AI service answers 3 requests, and prepared answers can be used for the rest.
+
+The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. `compose.yaml` itself is for development, and isn't safe on the internet.
+
 ## How it fits together
 
 ```

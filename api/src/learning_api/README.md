@@ -7,7 +7,8 @@
 * `suggestions.py`: lessons that AI drafts from a source: asking for one, and what the editor does with it.
 * `drafting.py`: how a lesson is written and checked.
 * `ai.py`: asks the AI, and stops at the monthly limit.
-* `samples/`: a source with prepared answers, for when there is no AI service.
+* `demo.py`: links that let people try the studio without an account, and the command that makes them.
+* `samples/`: a source with prepared answers, for when there is no AI service, and the course that a guest starts with.
 * `draft_worker.py`: does that work when the drafting workflow asks for it. Runs as a process of its own.
 * `editors.py`: the command that says who may use the studio.
 * `mastery.py`: when an exercise is due again, and how much of a lesson is mastered.

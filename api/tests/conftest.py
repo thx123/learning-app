@@ -8,6 +8,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 
 os.environ.pop("AI", None)  # Never ask a real AI.
+os.environ.pop("DEMO_ONLY", None)
 
 import pytest
 from alembic import command
@@ -40,7 +41,7 @@ def tables(alembic_config: Config) -> None:
 @pytest.fixture
 def db(tables: None) -> Iterator[Session]:
     with Session(engine) as session:
-        session.execute(text("TRUNCATE users, courses, drafts, ai_calls CASCADE"))
+        session.execute(text("TRUNCATE users, courses, drafts, ai_calls, demo_links CASCADE"))
         session.commit()
         save_courses(session, read_courses())
         yield session

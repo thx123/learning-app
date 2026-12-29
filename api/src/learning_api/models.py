@@ -27,12 +27,38 @@ class Base(DeclarativeBase):
     }
 
 
+class DemoLink(Base):
+    """A link that lets people try the studio without an account. Only a hash of its code is kept.
+    The command in demo.py makes and stops these."""
+
+    __tablename__ = "demo_links"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    code_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    name: Mapped[str] = mapped_column(unique=True)  # who it was sent to
+    most_guests: Mapped[int]
+    guests: Mapped[int] = mapped_column(server_default=text("0"))  # so far
+    expires_at: Mapped[datetime]  # Nobody new after this. Who came before keeps their days.
+
+
+class Space(Base):
+    """Everything that belongs to one guest. Nobody else sees it, and demo.py deletes it later."""
+
+    __tablename__ = "spaces"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    link_id: Mapped[UUID] = mapped_column(ForeignKey("demo_links.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
+
 class User(Base):
     __tablename__ = "users"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
-    email: Mapped[str] = mapped_column(unique=True)  # Always lower case.
+    # Always lower case. A guest has a name here, such as "Guest 3f9c21", that isn't an address.
+    email: Mapped[str] = mapped_column(unique=True)
     password_hash: Mapped[str]
+    space_id: Mapped[UUID | None] = mapped_column(ForeignKey("spaces.id"), index=True)  # A guest's.
     # May write and approve courses. Only the command in editors.py changes this.
     editor: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -61,6 +87,8 @@ class Course(Base):
     summary: Mapped[str]
     active: Mapped[bool] = mapped_column(server_default=text("true"))
     from_files: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Only this guest sees the course. None: everyone does.
+    space_id: Mapped[UUID | None] = mapped_column(ForeignKey("spaces.id"), index=True)
 
 
 class Lesson(Base):
@@ -102,6 +130,8 @@ class Draft(Base):
     __tablename__ = "drafts"
 
     course_id: Mapped[str] = mapped_column(primary_key=True)  # courses.id, once it is published
+    # Only this guest can open it. None: only editors who aren't guests can.
+    space_id: Mapped[UUID | None] = mapped_column(ForeignKey("spaces.id"), index=True)
     content: Mapped[dict[str, Any]]  # studio.py's Content
     revision: Mapped[int] = mapped_column(server_default=text("1"))  # Grows with each change.
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

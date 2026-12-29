@@ -3,11 +3,13 @@ import Link from "next/link";
 import { safeNext, signInPath } from "../../lib/paths";
 import { AccountForm } from "../account-form";
 import { signUp } from "../actions";
+import { NoAccounts } from "../no-accounts";
 
 export const metadata: Metadata = { title: "Create an account" };
 
 export default async function SignUp({ searchParams }: PageProps<"/sign-up">) {
   const next = safeNext((await searchParams).next);
+  if (process.env.DEMO_ONLY) return <NoAccounts />;
   return (
     <main>
       <h1>Create an account</h1>

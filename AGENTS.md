@@ -43,7 +43,8 @@ Rules for the API:
 * Treat what an editor or AI writes as untrusted: it is text and data, never HTML or code that the app runs. Every route in `studio.py` needs an editor.
 * AI only suggests. What it writes reaches a course when an editor adds it, and learners when an editor approves a version. Each sentence keeps the source passage it quotes, and `drafting.py` checks it.
 * Every AI call goes through `ai.py`, which counts the most it can cost before making it. Only the drafter gets the key. Without one, answers come from `samples/`, and the pages say so. Never show prepared answers as live ones.
-* Before the app is deployed, sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
+* A guest from a demo link is a user with a `space_id`, and sees only the drafts and courses of that space. Whatever reads or changes a course goes through `can_see` in `courses.py` or `find_draft` in `studio.py`. Published courses of a space must never show up for anyone else. A new table with a guest's data needs a line in `remove` in `demo.py`.
+* Before the app is deployed with accounts (without `DEMO_ONLY`), sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
 Rules for the workflow:
 

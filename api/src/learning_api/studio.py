@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from secrets import token_hex
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Path, status
@@ -21,12 +21,12 @@ from pydantic import (
     Field,
     StringConstraints,
 )
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session
 
 from .accounts import Editor
 from .db import Db
-from .models import Course, Draft, Suggestion, User, Version
+from .models import Course, Draft, Space, Suggestion, User, Version
 from .sync import CourseFile, check_ids_are_free, replace_courses
 
 LONGEST = 500_000  # bytes for a whole course; the web app accepts forms up to 1 MB
@@ -34,6 +34,10 @@ LONGEST = 500_000  # bytes for a whole course; the web app accepts forms up to 1
 # short one every character counts.
 SAME_PROMPT = 0.6
 SAME_ANSWER = 0.8
+
+# For each guest, and for each of a guest's courses.
+MOST_COURSES = 5
+MOST_VERSIONS = 20
 
 Number = Annotated[int, Path(ge=1, le=2**31 - 1)]  # what the column can hold
 
@@ -340,12 +344,34 @@ def last_approved(db: Session, course_id: str, before: int | None = None) -> Ver
     return db.scalar(approved.order_by(Version.number.desc()).limit(1))
 
 
-def lock_draft(db: Session, course_id: str) -> Draft:
-    """Everything that changes a course takes this lock, so that two editors can't do it at once."""
-    draft = db.get(Draft, course_id, with_for_update=True)
-    if draft is None:
+def find_draft(db: Session, course_id: str, editor: User, lock: bool = False) -> Draft:
+    """Every route that names a course comes through here. A guest has only the courses of their own
+    space, and nobody else has those."""
+    draft = db.get(Draft, course_id, with_for_update=lock)
+    if draft is None or draft.space_id != editor.space_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such course.")
     return draft
+
+
+def lock_draft(db: Session, course_id: str, editor: User) -> Draft:
+    """Everything that changes a course takes this lock, so that two editors can't do it at once."""
+    return find_draft(db, course_id, editor, lock=True)
+
+
+def lock_space(db: Session, editor: User) -> None:
+    """Counting comes after this, so that two requests at once can't pass a guest's limit."""
+    if editor.space_id:
+        db.get(Space, editor.space_id, with_for_update=True)
+
+
+def check_room(db: Session, editor: User, things: Select[Any], most: int) -> None:
+    """A guest came without an account, so they can't fill the database."""
+    lock_space(db, editor)
+    if (
+        editor.space_id
+        and (db.scalar(select(func.count()).select_from(things.subquery())) or 0) >= most
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "That is as much as a guest can make.")
 
 
 def check_revision(draft: Draft, revision: int) -> None:
@@ -397,6 +423,7 @@ def list_drafts(db: Db, editor: Editor) -> list[DraftLink]:
         select(Draft, Version.number, Course.active)
         .outerjoin(Version, (Version.course_id == Draft.course_id) & (Version.state == "waiting"))
         .outerjoin(Course, Course.id == Draft.course_id)
+        .where(Draft.space_id.is_not_distinct_from(editor.space_id))
         .order_by(Version.number.is_(None), Draft.updated_at.desc())
     )
     return [
@@ -414,8 +441,11 @@ def list_drafts(db: Db, editor: Editor) -> list[DraftLink]:
 
 @router.post("/courses", status_code=status.HTTP_201_CREATED)
 def create_course(course: NewCourse, db: Db, editor: Editor) -> DraftOut:
+    check_room(db, editor, select(Draft).where(Draft.space_id == editor.space_id), MOST_COURSES)
     content = Content(title=course.title, summary="", lessons=[])
-    draft = Draft(course_id=new_id(course.title), content=content.model_dump())
+    draft = Draft(
+        course_id=new_id(course.title), content=content.model_dump(), space_id=editor.space_id
+    )
     db.add(draft)
     db.commit()
     return show_draft(db, draft)
@@ -423,15 +453,12 @@ def create_course(course: NewCourse, db: Db, editor: Editor) -> DraftOut:
 
 @router.get("/courses/{course_id}")
 def read_draft(course_id: str, db: Db, editor: Editor) -> DraftOut:
-    draft = db.get(Draft, course_id)
-    if draft is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such course.")
-    return show_draft(db, draft)
+    return show_draft(db, find_draft(db, course_id, editor))
 
 
 @router.post("/courses/{course_id}")
 def save_draft(course_id: str, save: Save, db: Db, editor: Editor) -> DraftOut:
-    draft = lock_draft(db, course_id)
+    draft = lock_draft(db, course_id, editor)
     check_revision(draft, save.revision)
     set_ids(save.content, Content.model_validate(draft.content))
     check_size(save.content)
@@ -444,11 +471,12 @@ def save_draft(course_id: str, save: Save, db: Db, editor: Editor) -> DraftOut:
 
 @router.post("/courses/{course_id}/versions", status_code=status.HTTP_201_CREATED)
 def send_for_review(course_id: str, send: Send, db: Db, editor: Editor) -> VersionLink:
-    draft = lock_draft(db, course_id)
+    draft = lock_draft(db, course_id, editor)
     check_revision(draft, send.revision)
     content = Content.model_validate(draft.content)
     if any(find_problems(content)):
         raise HTTPException(status.HTTP_409_CONFLICT, "The course isn't finished yet.")
+    check_room(db, editor, select(Version).where(Version.course_id == course_id), MOST_VERSIONS)
 
     db.execute(
         update(Version)
@@ -477,6 +505,7 @@ def email_of(db: Session, id: UUID | None) -> str | None:
 
 @router.get("/courses/{course_id}/versions/{number}")
 def read_version(course_id: str, number: Number, db: Db, editor: Editor) -> VersionOut:
+    find_draft(db, course_id, editor)
     version = db.get(Version, (course_id, number))
     if version is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such version.")
@@ -507,7 +536,7 @@ def decide(
     course_id: str, number: Number, decision: Decision, db: Db, editor: Editor
 ) -> VersionOut:
     """Approving publishes exactly this version. Returning it tells the author what to change."""
-    lock_draft(db, course_id)
+    lock_draft(db, course_id, editor)
     version = db.get(Version, (course_id, number))
     if version is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such version.")
@@ -525,6 +554,9 @@ def decide(
         check_ids_are_free(db, [course], others=select(Course.id).where(Course.id != course_id))
         old = select(Course.id).where(Course.id == course_id)
         replace_courses(db, old, [course], from_files=False)
+        db.execute(
+            update(Course).where(Course.id == course_id).values(space_id=editor.space_id)
+        )  # In the same step, so that nobody else ever sees a guest's course.
     db.commit()
     return read_version(course_id, number, db, editor)
 
@@ -532,7 +564,7 @@ def decide(
 @router.post("/courses/{course_id}/take-down")
 def take_down(course_id: str, db: Db, editor: Editor) -> DraftOut:
     """Hides a course from learners at once. Approving another version shows it again."""
-    draft = lock_draft(db, course_id)
+    draft = lock_draft(db, course_id, editor)
     replace_courses(db, select(Course.id).where(Course.id == course_id), [], from_files=False)
     db.commit()
     return show_draft(db, draft)

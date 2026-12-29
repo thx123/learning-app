@@ -112,7 +112,11 @@ def test_every_studio_route_asks_for_an_editor() -> None:
 def test_editors_are_added_and_removed(
     client: TestClient, learner: TestClient, db: Session
 ) -> None:
-    assert learner.get("/me").json() == {"email": "ada@example.com", "editor": False}
+    assert learner.get("/me").json() == {
+        "email": "ada@example.com",
+        "editor": False,
+        "guest_until": None,
+    }
     assert not set_editor(db, "nobody@example.com", True)
     set_editor(db, "ada@example.com", True)
     assert learner.get("/me").json()["editor"]

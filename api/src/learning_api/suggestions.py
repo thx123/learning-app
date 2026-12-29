@@ -10,17 +10,29 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import AfterValidator, BaseModel, StringConstraints
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .accounts import Editor
 from .ai import is_live
 from .db import Db
 from .drafting import Flag, Written, WrittenChoice, plain, to_lesson
-from .models import Draft, Suggestion
+from .models import Draft, Suggestion, User
 from .samples import find_sample, read_samples
-from .studio import Content, check_size, lock_draft, set_ids, storable
+from .studio import (
+    Content,
+    check_room,
+    check_size,
+    find_draft,
+    lock_draft,
+    lock_space,
+    set_ids,
+    storable,
+)
 
 MOST_ROUNDS = 5  # Each costs money. After that, editing by hand is quicker.
+GUEST_ROUNDS = 3  # for each guest, with a real AI service
+GUEST_SUGGESTIONS = 10
 MOST_LESSONS = 30  # as in studio.Content
 
 # What to tell the editor when a round fails. The keys are ai.Stopped's reasons and the workflow's.
@@ -179,13 +191,25 @@ def next_notes(suggestion: Suggestion) -> list[str]:
     return notes[suggestion.round - 1 : suggestion.round]
 
 
-def can_ask(suggestion: Suggestion) -> bool:
+def can_use_ai(db: Session, editor: User) -> bool:
+    """Whether another round may go to an AI service. Guests share the owner's money."""
+    if not is_live() or editor.space_id is None:
+        return is_live()
+    used = (
+        select(func.sum(Suggestion.round))
+        .join(Draft)
+        .where(Draft.space_id == editor.space_id, Suggestion.sample.is_(None))
+    )
+    return (db.scalar(used) or 0) < GUEST_ROUNDS
+
+
+def can_ask(db: Session, suggestion: Suggestion, editor: User) -> bool:
     if suggestion.state not in ("ready", "failed") or suggestion.round >= MOST_ROUNDS:
         return False
-    return suggestion.sample is None or bool(next_notes(suggestion))
+    return bool(next_notes(suggestion)) if suggestion.sample else can_use_ai(db, editor)
 
 
-def show(db: Session, suggestion: Suggestion) -> SuggestionOut:
+def show(db: Session, suggestion: Suggestion, editor: User) -> SuggestionOut:
     draft = db.get_one(Draft, suggestion.course_id)
     is_over = suggestion.state in ("ready", "added")
     return SuggestionOut(
@@ -201,12 +225,13 @@ def show(db: Session, suggestion: Suggestion) -> SuggestionOut:
         problem=WHY.get(suggestion.problem, WHY["unavailable"]) if suggestion.problem else "",
         steps=[Step.model_validate(step) for step in suggestion.steps],
         lesson=show_lesson(suggestion) if is_over and suggestion.lesson else None,
-        can_ask=can_ask(suggestion),
+        can_ask=can_ask(db, suggestion, editor),
         notes=next_notes(suggestion),
     )
 
 
-def find(db: Session, course_id: str, id: UUID, lock: bool = False) -> Suggestion:
+def find(db: Session, course_id: str, id: UUID, editor: User, lock: bool = False) -> Suggestion:
+    find_draft(db, course_id, editor)
     suggestion = db.get(Suggestion, id, with_for_update=lock)
     if suggestion is None or suggestion.course_id != course_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such lesson.")
@@ -233,18 +258,20 @@ def read_ai(editor: Editor) -> AiInfo:
 
 @router.post("/courses/{course_id}/suggestions", status_code=status.HTTP_201_CREATED)
 def suggest_lesson(course_id: str, new: NewSuggestion, db: Db, editor: Editor) -> SuggestionOut:
-    lock_draft(db, course_id)
+    lock_draft(db, course_id, editor)
     if db.get(Suggestion, new.id):
-        return show(db, find(db, course_id, new.id))
+        return show(db, find(db, course_id, new.id, editor), editor)
+    theirs = select(Suggestion).join(Draft).where(Draft.space_id == editor.space_id)
+    check_room(db, editor, theirs, GUEST_SUGGESTIONS)
     sample = None
-    if not is_live():
+    if not is_live() or editor.space_id:  # The example costs a guest nothing.
         source = plain(new.source)
         sample = next((s.id for s in read_samples() if plain(s.source) == source), None)
-        if sample is None:
-            raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                "This copy of the app isn't connected to an AI service, so only the example works.",
-            )
+    if sample is None and not can_use_ai(db, editor):
+        why = "This copy of the app isn't connected to an AI service, so only the example works."
+        if is_live():
+            why = "You have used up the AI drafts that a guest gets. The example still works."
+        raise HTTPException(status.HTTP_409_CONFLICT, why)
     suggestion = Suggestion(
         id=new.id,
         course_id=course_id,
@@ -255,20 +282,21 @@ def suggest_lesson(course_id: str, new: NewSuggestion, db: Db, editor: Editor) -
     )
     db.add(suggestion)
     db.commit()
-    return show(db, suggestion)
+    return show(db, suggestion, editor)
 
 
 @router.get("/courses/{course_id}/suggestions/{id}")
 def read_suggestion(course_id: str, id: UUID, db: Db, editor: Editor) -> SuggestionOut:
-    return show(db, find(db, course_id, id))
+    return show(db, find(db, course_id, id, editor), editor)
 
 
 @router.post("/courses/{course_id}/suggestions/{id}/again")
 def ask_again(course_id: str, id: UUID, again: Again, db: Db, editor: Editor) -> SuggestionOut:
     """Another round, with the change that the editor asks for."""
-    suggestion = find(db, course_id, id, lock=True)
+    suggestion = find(db, course_id, id, editor, lock=True)
     check_round(suggestion, again.round)
-    if not can_ask(suggestion):
+    lock_space(db, editor)
+    if not can_ask(db, suggestion, editor):
         raise HTTPException(status.HTTP_409_CONFLICT, "The AI can't write this one again.")
     if suggestion.state == "ready" and not again.note:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Say what should change.")
@@ -284,7 +312,7 @@ def ask_again(course_id: str, id: UUID, again: Again, db: Db, editor: Editor) ->
     suggestion.problem = ""
     suggestion.changes += 1
     db.commit()
-    return show(db, suggestion)
+    return show(db, suggestion, editor)
 
 
 class Added(BaseModel):
@@ -294,8 +322,8 @@ class Added(BaseModel):
 @router.post("/courses/{course_id}/suggestions/{id}/add")
 def add_to_course(course_id: str, id: UUID, keep: Keep, db: Db, editor: Editor) -> Added:
     """Puts what the editor kept at the end of the draft, where it can be edited like any other."""
-    draft = lock_draft(db, course_id)
-    suggestion = find(db, course_id, id, lock=True)
+    draft = lock_draft(db, course_id, editor)
+    suggestion = find(db, course_id, id, editor, lock=True)
     check_round(suggestion, keep.round)
     if suggestion.state != "ready":
         raise HTTPException(status.HTTP_409_CONFLICT, "The lesson isn't ready yet.")
@@ -319,9 +347,9 @@ def add_to_course(course_id: str, id: UUID, keep: Keep, db: Db, editor: Editor) 
 
 @router.post("/courses/{course_id}/suggestions/{id}/discard")
 def discard(course_id: str, id: UUID, seen: Discard, db: Db, editor: Editor) -> SuggestionOut:
-    suggestion = find(db, course_id, id, lock=True)
+    suggestion = find(db, course_id, id, editor, lock=True)
     if suggestion.state != "discarded":
         check_round(suggestion, seen.round)
         end(suggestion, "discarded")
         db.commit()
-    return show(db, suggestion)
+    return show(db, suggestion, editor)
