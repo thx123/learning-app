@@ -3,8 +3,6 @@ import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
-// What the studio says after it saved something that learners don't see yet.
-export const SAVED = "Saved. To publish it, send it for review.";
 export const PASSWORD = "correct horse battery";
 
 export async function signUp(page: Page) {
@@ -17,6 +15,12 @@ export async function signUp(page: Page) {
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   return email;
 }
+
+/** Whether the studio has saved what was typed. */
+export const status = (page: Page) => page.locator(".status").getByRole("status");
+
+/** The card at the top of a course's page in the studio. */
+export const standing = (page: Page) => page.getByRole("region", { name: "What learners see" });
 
 // Runs Python in api/, on the browser tests' own database.
 export function runInApi(...options: string[]) {
