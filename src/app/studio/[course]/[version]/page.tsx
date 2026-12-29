@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findLearner, type Schemas } from "../../../../lib/api";
-import { coursePath, draftPath, lessonPath, versionPath } from "../../../../lib/paths";
+import { coursePath, draftPath, editLessonPath, lessonPath, versionPath } from "../../../../lib/paths";
+import { findPlace, listChanges } from "../../../../lib/review";
 import { readDraft, readVersion } from "../../../../lib/studio";
 import { LessonBody } from "../../../courses/lesson-body";
 import { DecisionForm } from "./decision-form";
@@ -91,14 +92,11 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
   const { course, version: asked } = await params;
   const version = await readVersion(course, asked); // First, so that signing in leads back here.
   const [draft, learner] = await Promise.all([readDraft(course), findLearner()]);
-  const { number, state, content, sent_by, decided_by, note, compared_with, changes, restarts } = version;
+  const { number, state, content, sent_by, decided_by, note, compared_with, restarts } = version;
   const isGuest = !!learner?.guest_until;
 
-  // The API lists the course itself first, if that changed, then each lesson in order, then the removed ones.
-  const kept = changes.filter(change => change.kind !== "removed");
-  const courseChange = kept.length > content.lessons.length ? kept.shift() : undefined;
-  const removed = changes.filter(change => change.kind === "removed");
-  const lessons = content.lessons.map((lesson, i) => ({ lesson, number: i + 1, change: kept[i], restarts }));
+  const { course: courseChange, removed, ...listed } = listChanges(version);
+  const lessons = listed.lessons.map(one => ({ ...one, restarts }));
   const same = lessons.filter(({ change }) => change?.kind === "same");
   const shown = lessons.filter(({ change }) => change?.kind !== "same");
 
@@ -139,6 +137,13 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
     next = { href: lessonPath(course, changed[0]!.lesson.id), label: "Try the changed lesson" };
   }
 
+  // Where to make the changes that the note asks for. An older note is no longer what to work on.
+  const canEdit = state === "returned" && number === draft.versions[0]?.number;
+  const place = findPlace(version, draft.content);
+  let edit = draftPath(course);
+  if (place?.lesson) edit = editLessonPath(course, place.lesson);
+  else if (place?.field) edit += `#${place.field}`;
+
   return (
     <main className="narrow version">
       <p>
@@ -147,10 +152,25 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
       <header>
         <Heading text={heading} />
         <p>{standing}</p>
+        {state === "waiting" && draft.unsent && (
+          <p>
+            <Link href={draftPath(course)}>The course</Link> has newer changes that are not in this version.
+          </p>
+        )}
       </header>
       {state !== "waiting" && (
         <div className="outcome">
           {note && <p>“{note}”</p>}
+          {canEdit && (
+            <>
+              <p>
+                <Link className="next" href={edit}>
+                  {place?.label ?? "Edit the course"}
+                </Link>
+              </p>
+              <p className="hint">You edit the draft. Version {number} stays as it was.</p>
+            </>
+          )}
           {live && (
             <p>
               <Link className="next" href={next.href}>
@@ -181,7 +201,7 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
             <p>{content.summary}</p>
           </>
         )}
-        {compared_with && changes.every(change => change.kind === "same") && <p>Nothing has changed.</p>}
+        {compared_with && !courseChange && !removed.length && shown.length === 0 && <p>Nothing has changed.</p>}
         {shown.map(one => (
           <Lesson key={one.lesson.id} {...one} />
         ))}

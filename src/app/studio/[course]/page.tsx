@@ -12,5 +12,9 @@ export default async function DraftPage({ params, searchParams }: PageProps<"/st
   if (typeof lesson === "string") redirect(editLessonPath(course, lesson));
   const draft = await readDraft(course);
   const live = draft.published && draft.versions.find(({ state }) => state === "approved");
-  return <Editor draft={draft} live={live ? await readVersion(course, String(live.number)) : undefined} />;
+  const returned = draft.versions[0]?.state === "returned" && draft.versions[0];
+  const [seen, sentBack] = await Promise.all(
+    [live, returned].map(version => (version ? readVersion(course, String(version.number)) : undefined)),
+  );
+  return <Editor draft={draft} live={seen} returned={sentBack} />;
 }

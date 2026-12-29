@@ -116,6 +116,8 @@ export function useDraft(draft: Draft) {
   const catchUp = useEffectEvent(() => {
     const { content, stored, draft: known } = latest.current.work;
     if (draft.revision > known.revision && content === stored) show(begin(draft));
+    // The same content, but it may be news that the course was taken down, or what a reviewer decided.
+    else if (draft.revision === known.revision) show({ ...latest.current.work, draft });
   });
   useEffect(() => catchUp(), [draft]);
 

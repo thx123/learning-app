@@ -126,7 +126,8 @@ button,
   text-decoration: none;
   cursor: pointer;
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   background: var(--line);
   color: var(--faint);
   cursor: default;
@@ -228,6 +229,26 @@ form.exercise {
 .standing .row > * {
   margin-top: 0;
   padding-inline: 0.9rem; /* Two fit next to each other on a phone. */
+}
+.standing .row:empty {
+  display: none;
+}
+.standing .missing {
+  margin-top: 0.75rem;
+}
+.standing ul {
+  margin-top: 0.25rem;
+}
+/* A button that reads like the links next to it. */
+.as-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-weight: inherit;
+  text-align: start;
+  text-decoration: underline;
 }
 /* The status is next to the heading, so that nothing below moves when it says something. */
 .standing .heading {

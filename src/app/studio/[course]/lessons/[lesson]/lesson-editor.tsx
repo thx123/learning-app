@@ -8,7 +8,9 @@ import { Preview } from "../../preview";
 import { SaveStatus } from "../../save-status";
 import { useDraft, type Draft } from "../../use-draft";
 
-export function LessonEditor({ draft, id }: { draft: Draft; id: string }) {
+type Props = { draft: Draft; id: string; feedback?: { number: number; note: string } };
+
+export function LessonEditor({ draft, id, feedback }: Props) {
   const { content, status, isLeaving, edit, follow } = useDraft(draft);
   const course = draftPath(draft.id);
   const index = content.lessons.findIndex(lesson => lesson.id === id);
@@ -22,6 +24,11 @@ export function LessonEditor({ draft, id }: { draft: Draft; id: string }) {
       <header>
         <h1>{lesson.title || "New lesson"}</h1>
       </header>
+      {feedback && (
+        <p className="card">
+          Feedback on version {feedback.number}: “{feedback.note}”
+        </p>
+      )}
       <div className="panes" inert={isLeaving}>
         <LessonFields
           lesson={lesson}

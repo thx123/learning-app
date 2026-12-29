@@ -67,10 +67,9 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
   await openStudio(page);
   await createCourse(page, "AI for sales");
   await expect(standing(page)).toContainText("Only editors see this course.");
-  await page.getByRole("button", { name: "Review course" }).click();
-  await expect(status(page)).toHaveText("Fix what is listed below first.");
-  await expect(page.locator("summary", { hasText: "Before it can be reviewed" })).toBeFocused();
   await expect(page.getByText("The course needs a lesson.")).toBeVisible();
+  const review = page.getByRole("button", { name: "Review course" });
+  await expect(review).toHaveCount(0); // There is nothing to review yet.
 
   await writeLesson(page);
   const preview = page.getByRole("region", { name: "Preview" });
@@ -81,11 +80,21 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
 
   await page.getByRole("group", { name: "Choice 1", exact: true }).getByLabel("Why").fill("");
   await done(page);
-  await page.getByRole("button", { name: "Review course" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Lessons" })).toBeVisible();
+  await expect(review).toHaveCount(0);
   await page.getByRole("link", { name: "Lesson 1, question 1 needs a reason for each choice." }).click();
   await page.getByRole("group", { name: "Choice 1", exact: true }).getByLabel("Why").fill("It costs you their trust.");
   await done(page);
-  await expect(page.getByText("Before it can be reviewed")).toHaveCount(0);
+  await expect(page.getByText("Before you can review it")).toHaveCount(0);
+
+  // The button is still there while something goes missing, until that is saved.
+  await openDetails(page);
+  await page.getByLabel("Course summary").fill("");
+  await review.click();
+  await expect(status(page)).toHaveText("Fix what is listed first.");
+  await expect(page.getByText("Before you can review it:")).toBeFocused();
+  await expect(review).toHaveCount(0);
+  await page.getByLabel("Course summary").fill("Sell without making things up.");
   await publish(page);
   await page.getByRole("link", { name: "Try the new lesson" }).click();
   await expect(page.getByRole("heading", { level: 1, name: LESSON.title })).toBeVisible();
@@ -138,8 +147,14 @@ test("a course that was sent back is changed, and the reviewer sees the differen
   await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Back to AI for sales" }).click();
-  await expect(standing(page)).toContainText("Version 2 was sent back: “Say buyer, as elsewhere.”");
-  await editLesson(page);
+  await expect(standing(page)).toContainText("Version 2 was sent back");
+  await expect(standing(page)).toContainText("“Say buyer, as elsewhere.” Change it below, then review it again.");
+  await page.goBack();
+  await expect(page.getByText("You edit the draft. Version 2 stays as it was.")).toBeVisible();
+  await page.getByRole("link", { name: "Edit the lesson" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: LESSON.title })).toBeVisible();
+  await expect(page.getByText("Feedback on version 2: “Say buyer, as elsewhere.”")).toBeVisible();
+  await checkLayout(page, { axe: false });
   // Not by label: after a reload, the label's text includes what is in the field.
   await page.getByRole("textbox", { name: "Question", exact: true }).fill("Which line should open the email?");
   await done(page);
@@ -202,7 +217,7 @@ test("only the version that learners see says it is live", async ({ page }) => {
   await page.getByRole("link", { name: "Back to AI for sales teams" }).click();
   await openDetails(page);
   await page.getByLabel("Course title").fill("AI for selling");
-  await page.getByRole("button", { name: "Review changes" }).click();
+  await page.getByRole("button", { name: "Review latest changes" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Review version 3" })).toBeVisible();
 
   await page.goto(second);
@@ -257,13 +272,14 @@ test("the course's page says what learners see, and what to do next", async ({ p
   await expect(intro).toContainText("Version 2 is waiting for a review");
   await expect(page.getByRole("heading", { level: 1, name: "AI for sales teams" })).toBeVisible();
   await expect(intro).not.toContainText("latest changes");
-  await expect(page.getByRole("button", { name: "Review changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Review/ })).toHaveCount(0);
   await openDetails(page);
   await page.getByLabel("Course summary").fill("Sell without making things up.");
-  await expect(intro).toContainText("It doesn't have your latest changes.");
-  await expect(page.getByRole("button", { name: "Review changes" })).toBeVisible();
+  await expect(intro).toContainText("It doesn't have your latest changes. Reviewing them makes version 3, which replaces it.");
+  await expect(page.getByRole("button", { name: "Review latest changes" })).toBeVisible();
   await intro.getByRole("link", { name: "Review version 2" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Review version 2" })).toBeVisible();
+  await expect(page.getByText("The course has newer changes that are not in this version.")).toBeVisible();
   await page.goBack();
   await openDetails(page);
   await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
