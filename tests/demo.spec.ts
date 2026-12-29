@@ -57,6 +57,51 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page).toHaveURL(/\/sign-in\//);
 });
 
+test("a guest finishes a lesson, and skips to its reviews instead of waiting", async ({ page, browserName }) => {
+  const axe = browserName !== "firefox"; // As in courses.spec.ts.
+  await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("link", { name: "See the course" }).click();
+  const lesson = page.getByRole("listitem").first();
+  const skip = page.getByRole("button", { name: "Skip to the next review" });
+  await expect(lesson).toContainText("0 of 2 solved");
+  await expect(skip).toHaveCount(0);
+  await lesson.getByRole("link").click();
+
+  const answers = ["Check it, and cut it if you can't confirm it", "Who looks after onboarding on your team?"];
+  async function solve(texts: string[]) {
+    for (const text of texts) {
+      const exercise = page.locator("form.exercise").filter({ has: page.getByLabel(text) });
+      await exercise.getByLabel(text).check();
+      await exercise.getByRole("button", { name: "Check" }).click();
+      await expect(exercise.getByRole("status")).toContainText("Right.");
+    }
+  }
+  await solve(answers.slice(0, 1));
+  await page.getByRole("link", { name: "AI for sales" }).click();
+  await expect(lesson).toContainText("1 of 2 solved");
+  await expect(skip).toBeVisible(); // Even before the lesson is finished.
+  await lesson.getByRole("link").click();
+  await solve(answers.slice(1));
+  await page.getByRole("link", { name: "AI for sales" }).click();
+  await expect(lesson).toContainText("Done, 33% mastered");
+  await expect(page.getByText("The next review is in 16 hours.")).toBeVisible();
+  await checkLayout(page, { axe });
+
+  for (const progress of ["Done, 67% mastered", "Mastered"]) {
+    await skip.click();
+    await expect(page.getByRole("heading", { level: 1, name: "Review" })).toBeVisible();
+    await solve(answers);
+    await page.getByRole("link", { name: "Back to the course" }).click();
+    await expect(lesson).toContainText(progress);
+  }
+  await page.goto(`${page.url()}review/`);
+  await expect(page.getByText("Nothing to review now. The next question comes back in 7 days.")).toBeVisible();
+  await checkLayout(page, { axe });
+  await skip.click();
+  await expect(page.locator("form.exercise")).toHaveCount(2);
+});
+
 test("a link that doesn't exist leads nowhere", async ({ page }) => {
   expect((await page.goto("/try/nothing/"))?.status()).toBe(404);
 });

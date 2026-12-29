@@ -72,7 +72,7 @@ test("progress is still there after signing out and in again", async ({ page }) 
 
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("listitem").first()).toContainText("3 of 3 solved, 33% mastered");
+  await expect(page.getByRole("listitem").first()).toContainText("Done, 33% mastered");
 });
 
 test("what is due comes back for review until the lesson is mastered", async ({ page }) => {
@@ -88,7 +88,7 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
   await expect(page.getByText("Nothing to review now. The next question comes back in 16 hours.")).toBeVisible();
 
   for (const [days, progress] of [
-    [1, "3 of 3 solved, 67% mastered"],
+    [1, "Done, 67% mastered"],
     [3, "Mastered"],
   ] as const) {
     wait(email, days);
@@ -101,6 +101,7 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
     await expect(page.getByRole("listitem").first()).toContainText(progress);
     await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   }
+  await expect(page.getByRole("button", { name: "Skip to the next review" })).toHaveCount(0); // Only in a demo.
 });
 
 test("a password can be shown, and is hidden again when it is sent", async ({ page }) => {

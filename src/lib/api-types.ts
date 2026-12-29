@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{course_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip To Review
+         * @description Moves a demo guest's clock to their next review in this course.
+         */
+        post: operations["skip_to_review_courses__course_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{course_id}/review": {
         parameters: {
             query?: never;
@@ -530,6 +550,8 @@ export interface components {
             lessons: components["schemas"]["LessonSummary"][];
             /** Next */
             next: components["schemas"]["NextReview"] | components["schemas"]["NextLesson"] | components["schemas"]["NextRest"] | null;
+            /** Can Skip */
+            can_skip: boolean;
         };
         /** Credentials */
         Credentials: {
@@ -803,6 +825,8 @@ export interface components {
             exercises: components["schemas"]["ReviewExercise"][];
             /** Next At */
             next_at: string | null;
+            /** Can Skip */
+            can_skip: boolean;
         };
         /** SampleOut */
         SampleOut: {
@@ -1167,6 +1191,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CourseOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_to_review_courses__course_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

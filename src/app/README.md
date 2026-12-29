@@ -4,7 +4,7 @@
 * `page.tsx`: the home page. It is drawn on the server.
 * `first-exercise.tsx`: the exercise on the home page. It runs in the browser.
 * `inline-code.tsx`: draws text between backticks as code.
-* `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` is the part that runs in the browser.
+* `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` and `skip.tsx`, the button that takes a demo guest to the next review, run in the browser.
 * `studio/`: where editors write a course, with a preview, and review its versions. `[course]/ai/` has AI draft a lesson from a source. `actions.ts` there saves, sends and publishes.
 * `try/[code]/`: where a demo link leads. Opening it changes nothing; the button starts a space for the guest.
 * `site-nav.tsx`: the links at the top of those pages.
