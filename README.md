@@ -46,7 +46,7 @@ When it says Ready below, open:
 **3. Turn an expert's notes into a lesson.** You are now in a sample course, "AI for sales".
 
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
-2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision.
+2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
 4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**.
 5. Choose **Try the new lesson** and answer its questions, as a learner would.
@@ -68,7 +68,7 @@ It deletes every container while a workflow waits, and starts again. The workflo
 |---|---|
 | http://localhost:3000/courses/ | The courses, including "AI skills for work" |
 | http://localhost:3000/python/ | Python Lab |
-| http://localhost:8080 | Every workflow behind the app, in Temporal |
+| http://localhost:8080 | Every workflow behind the app, in Temporal. The **Timeline** of each one says what it did |
 | http://localhost:8000/docs | The API |
 
 **To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time. To delete it and start again from nothing, run `make reset`. It asks first.
@@ -105,7 +105,7 @@ An editor can also paste something that an expert wrote and say who it is for. A
 3. If something is wrong, AI gets one chance to fix it. What is still wrong is shown to the editor, and left out unless they decide otherwise.
 4. The editor chooses what to keep, or asks for a change. Nothing reaches learners without the usual review.
 
-A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. `scripts/check-drafting.sh` deletes every container halfway, and the lesson still comes.
+A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. Temporal only gets ids, counts and states, never the source or the lesson. `scripts/check-drafting.sh` deletes every container halfway, and the lesson still comes.
 
 Without a key, this works with one example, and nothing goes to an AI service. Claude wrote the example's answers in advance, with a few mistakes on purpose, so that the checks have something to find. For any other source, make the two files that `.env.example` describes: `.env` turns Gemini on, and `.env.drafter` holds the key, which only the drafting process gets. Each call counts against a monthly limit before it is made, and the app stops at that limit. The code for Gemini follows its documentation, and is only tested against a stand-in so far.
 

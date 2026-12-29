@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -11,6 +12,7 @@ from temporalio.worker import Worker
 
 from learning_worker.drafting import (
     WORK_QUEUE,
+    Checked,
     DraftingWorkflow,
     Outcome,
     Suggestion,
@@ -32,20 +34,21 @@ class Api:
         self.failures: list[Exception] = []
 
     @activity.defn(name="write_lesson")
-    async def write_lesson(self, work: Work) -> int:
+    async def write_lesson(self, work: Work) -> dict[str, int]:
         self.calls.append(f"write {work.round}.{work.attempt}")
         if self.failures:
             raise self.failures.pop(0)
-        return 0
+        return {"sentences": 10, "questions": 2}
 
     @activity.defn(name="check_lesson")
-    async def check_lesson(self, work: Work) -> int:
+    async def check_lesson(self, work: Work) -> Checked:
         self.calls.append(f"check {work.round}.{work.attempt}")
-        return self.problems.pop(0) if len(self.problems) > 1 else self.problems[0]
+        return Checked(self.problems.pop(0) if len(self.problems) > 1 else self.problems[0])
 
     @activity.defn(name="finish_round")
-    async def finish_round(self, outcome: Outcome) -> None:
+    async def finish_round(self, outcome: Outcome) -> dict[str, str]:
         self.finished.append(outcome)
+        return {"state": "failed" if outcome.problem else "ready"}
 
 
 @pytest.fixture
@@ -99,6 +102,32 @@ async def test_a_lesson_with_problems_is_written_once_more_at_most(env, api, wor
         await env.sleep(timedelta(minutes=1))
     assert api.calls == ["write 1.1", "check 1.1", "write 1.2", "check 1.2"]
     assert api.finished == [Outcome(ID, 1, "")]
+
+
+async def test_temporal_says_what_each_step_is_for(env, api, workers):
+    api.problems = [3, 1]
+    async with workers():
+        handle = await tell(env, 1)
+        await env.sleep(timedelta(minutes=1))
+        await tell(env, 2)
+        await env.sleep(timedelta(minutes=1))
+    labels = [
+        json.loads(event.user_metadata.summary.data)
+        async for event in handle.fetch_history_events()
+        if event.HasField("activity_task_scheduled_event_attributes")
+    ]
+    assert labels == [
+        "Write the lesson",
+        "Check it against the source",
+        "Rewrite it to fix 3 problems",
+        "Check it again",
+        "Tell the editor that it is ready",
+        "Write it again, because the editor asked",
+        "Check it against the source",
+        "Rewrite it to fix 1 problem",
+        "Check it again",
+        "Tell the editor that it is ready",
+    ]
 
 
 async def test_it_waits_months_for_the_editor(env, api, workers):
