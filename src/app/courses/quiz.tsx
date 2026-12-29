@@ -6,26 +6,31 @@ import { answer } from "../actions";
 
 type Props = {
   exercise: components["schemas"]["ExerciseOut"];
-  page: string;
-  learner?: string; // Who may answer. A guest can only read.
-};
+} & (
+  | { page: string; learner?: string; grade?: undefined } // Who may answer. A guest can only read.
+  | { grade: (choice: string) => components["schemas"]["Result"]; page?: undefined; learner?: undefined } // A preview.
+);
 
-export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner }: Props) {
+export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner, grade }: Props) {
   const [chosen, setChosen] = useState<{ id: string; choice: string }>();
   const [reply, setReply] = useState<Awaited<ReturnType<typeof answer>>>();
   const [pending, startTransition] = useTransition();
   const result = reply && "correct" in reply ? reply : undefined;
 
+  const mayAnswer = !!learner || !!grade;
+
   function check(event: FormEvent) {
     event.preventDefault();
     // Nothing is disabled meanwhile, because that would take the keyboard's place on the page away.
-    if (!learner || !chosen || pending) return;
+    if (!chosen || pending) return;
+    if (grade) return setReply(grade(chosen.choice));
+    if (!learner) return;
     startTransition(async () => setReply(await answer(id, { ...chosen, learner }, page)));
   }
 
   return (
     <form className="exercise" onSubmit={check}>
-      <fieldset disabled={!learner || result?.correct}>
+      <fieldset disabled={!mayAnswer || result?.correct}>
         <legend>{prompt}</legend>
         {choices.map(choice => (
           <label key={choice} data-result={result && choice === chosen?.choice ? (result.correct ? "right" : "wrong") : undefined}>
@@ -43,7 +48,7 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner 
           </label>
         ))}
       </fieldset>
-      {learner && !result?.correct && (
+      {mayAnswer && !result?.correct && (
         <button type="submit" disabled={!chosen}>
           Check
         </button>

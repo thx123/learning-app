@@ -19,6 +19,8 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
     email: Mapped[str] = mapped_column(unique=True)  # Always lower case.
     password_hash: Mapped[str]
+    # May write and approve courses. Only the command in editors.py changes this.
+    editor: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -32,8 +34,9 @@ class SignIn(Base):
     expires_at: Mapped[datetime]
 
 
-# sync.py copies the courses in content/ here, and changes no others. What disappears from the files
-# becomes inactive instead of being deleted, because learners' answers refer to it.
+# What learners see. sync.py copies the courses in content/ here, and studio.py copies the approved
+# versions of courses written in the app. What disappears from a course becomes inactive instead of
+# being deleted, because learners' answers refer to it.
 
 
 class Course(Base):
@@ -73,6 +76,52 @@ class Exercise(Base):
     prompt: Mapped[str]
     spec: Mapped[dict[str, Any]]  # {"choices": [{"text", "why", "correct"}]}
     active: Mapped[bool] = mapped_column(server_default=text("true"))
+
+
+# Courses written in the app. Learners never see these: approving a version copies it to the tables
+# above.
+
+
+class Draft(Base):
+    """A course that is being written. It may be unfinished."""
+
+    __tablename__ = "drafts"
+
+    course_id: Mapped[str] = mapped_column(primary_key=True)  # courses.id, once it is published
+    content: Mapped[dict[str, Any]]  # studio.py's Content
+    revision: Mapped[int] = mapped_column(server_default=text("1"))  # Grows with each change.
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Version(Base):
+    """A draft as it was sent for review. Its content never changes, so what an editor approved is
+    exactly what learners get."""
+
+    __tablename__ = "versions"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('waiting', 'approved', 'returned', 'replaced')", name="versions_state"
+        ),
+        Index(
+            "versions_one_waiting",
+            "course_id",
+            unique=True,
+            postgresql_where=text("state = 'waiting'"),
+        ),
+    )
+
+    course_id: Mapped[str] = mapped_column(ForeignKey("drafts.course_id"), primary_key=True)
+    number: Mapped[int] = mapped_column(primary_key=True)
+    content: Mapped[dict[str, Any]]
+    # For each question's id, how many times it has become a different question. See studio.py.
+    editions: Mapped[dict[str, Any]]
+    state: Mapped[str] = mapped_column(server_default=text("'waiting'"))
+    sent_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    sent_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None]
+    note: Mapped[str] = mapped_column(server_default=text("''"))  # What the author should change.
 
 
 class Attempt(Base):

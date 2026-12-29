@@ -1,25 +1,12 @@
 // A learner reads a lesson, makes an account and answers. Needs the API and its database.
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { checkLayout, PASSWORD, signUp } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make accounts in a deployed copy");
 
 const COURSE = "/courses/ai-at-work/";
 const LESSON = `${COURSE}choose-the-task/`;
-const PASSWORD = "correct horse battery";
-
-async function signUp(page: Page) {
-  const email = `${randomUUID()}@example.com`;
-  // The sign-in page has the same fields, so wait until it is gone.
-  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  return email;
-}
 
 // The API works out what is due from the time of each answer.
 function wait(email: string, days: number) {
@@ -78,12 +65,12 @@ test("progress is still there after signing out and in again", async ({ page }) 
   await page.getByRole("link", { name: "Sign in" }).click();
 
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("not the password");
+  await page.getByLabel("Password", { exact: true }).fill("not the password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("The email or password is wrong.")).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveValue(email);
 
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("listitem").first()).toContainText("3 of 3 solved, 33% mastered");
 });
@@ -114,6 +101,22 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
     await expect(page.getByRole("listitem").first()).toContainText(progress);
     await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   }
+});
+
+test("a password can be shown, and is hidden again when it is sent", async ({ page }) => {
+  await page.goto("/sign-in/");
+  const password = page.getByLabel("Password", { exact: true });
+  const show = page.getByLabel("Show password");
+  await page.getByLabel("Email").fill("nobody@example.com");
+  await password.fill("not the password");
+  await expect(password).toHaveAttribute("type", "password");
+  await show.check();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("not the password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("The email or password is wrong.")).toBeVisible();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(show).not.toBeChecked();
 });
 
 test("a guest who opens the review signs in first", async ({ page }) => {
@@ -155,13 +158,6 @@ test("a course or lesson that doesn't exist is not found", async ({ page }) => {
     expect((await page.goto(path))?.status()).toBe(404);
   }
 });
-
-async function checkLayout(page: Page) {
-  await expect(page).toHaveTitle(/Learning App/); // It can arrive just after the page.
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow, page.url()).toBeLessThanOrEqual(0);
-}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the course pages are accessible and fit in ${colorScheme} mode`, async ({ page, browserName }) => {

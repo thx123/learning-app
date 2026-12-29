@@ -185,7 +185,7 @@ def test_files_cannot_take_over_another_course(client: TestClient, db: Session, 
             courses[0].lessons[0].id = "bowline"
         case "exercise":
             courses[0].lessons[0].exercises[0].id = "bowline-safe"
-    with pytest.raises(ValueError, match="isn't in the files"):
+    with pytest.raises(ValueError, match="Another course already uses"):
         save_courses(db, courses)
     db.rollback()
     assert client.get("/courses/knots/lessons/bowline").json() == before

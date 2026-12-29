@@ -28,7 +28,9 @@ The steps are:
 5. The learner workflow connected to the course, so that it knows when reviews are due. (Built. Messages only go to the log.)
 6. A timeline that shows what each workflow has done and what it is waiting for.
 7. Deployment, and a page on how it is built.
-8. An AI tutor whose exercises are checked by a second workflow, with evals.
+8. A course studio: editors write a course in the app, preview it, and publish a version once it is approved. (Built.)
+9. A second workflow that drafts a lesson from a source with AI, checks it, and waits for an editor, with evals.
+10. What learners miss, shown to editors, with a suggested fix.
 
 Rules for the API:
 
@@ -36,7 +38,9 @@ Rules for the API:
 * It owns the app's tables. Change them only with a migration in `api/migrations/`.
 * `attempts` is a record of what happened: add rows, never change them. Mastery and what is due are worked out from it on each request, in `mastery.py`, and never saved.
 * Never send the right answer to the browser before the learner has answered.
-* Courses are written in `api/src/learning_api/content/` and reviewed in pull requests. The database only has a copy. Never reuse the id of a removed exercise.
+* Courses come from two places. The ones in `api/src/learning_api/content/` are reviewed in pull requests, and the database only has a copy. The ones from the studio live in the database: `studio.py` publishes a version only after an editor approves it. A version's content never changes.
+* Never reuse the id of a removed exercise. In the studio, the API makes the ids and never trusts one from the browser.
+* Treat what an editor or AI writes as untrusted: it is text and data, never HTML or code that the app runs. Every route in `studio.py` needs an editor.
 * Before the app is deployed, sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
 Rules for the workflow:
