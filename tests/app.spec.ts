@@ -18,7 +18,7 @@ const test = base.extend({
   },
 });
 
-test("a guest can miss an exercise, solve it, and go on to the lab", async ({ page }) => {
+test("a guest can miss an exercise, solve it, go on to the lab, and come back", async ({ page }) => {
   await page.goto("/");
   const check = page.getByRole("button", { name: "Check" });
   await expect(check).toBeDisabled();
@@ -35,6 +35,9 @@ test("a guest can miss an exercise, solve it, and go on to the lab", async ({ pa
   await page.getByRole("link", { name: "Try a variation in Python Lab" }).click();
   await expect(page).toHaveURL(/\/python\/#practice\/read-comprehension\/2$/);
   await expect(page.locator("#view h2").first()).toHaveText("Filter or choose?");
+
+  await page.getByRole("link", { name: "Learning App" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Learning App" })).toBeVisible();
 });
 
 for (const [name, title] of [
