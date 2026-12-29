@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, ApiError, SESSION, type Schemas } from "../lib/api";
-import { COURSE, draftPath, safeNext, signInPath } from "../lib/paths";
+import { COURSE, draftPath, reviewPath, safeNext, signInPath } from "../lib/paths";
 
 export type AccountState = { email?: string; problem?: string };
 
@@ -49,6 +49,16 @@ export async function startDemo(code: string): Promise<{ problem?: string }> {
   }
   await keepSignIn(started.token);
   redirect(draftPath(started.course_id));
+}
+
+export async function skipToReview(course: string): Promise<{ problem?: string }> {
+  try {
+    await api(`/courses/${encodeURIComponent(course)}/skip`, {});
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return { problem: "Your demo has ended." };
+    return { problem: error instanceof ApiError ? error.message : "That didn't work. Try again in a moment." };
+  }
+  redirect(reviewPath(course));
 }
 
 export async function signOut() {

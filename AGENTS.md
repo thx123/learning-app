@@ -48,6 +48,7 @@ Rules for the API:
 * AI only suggests. What it writes reaches a course when an editor adds it, and learners when an editor approves a version. Each sentence keeps the source passage it quotes, and `drafting.py` checks it.
 * Every AI call goes through `ai.py`, which counts the most it can cost before making it. Only the drafter gets the key. Without one, answers come from `samples/`, and the pages say so. Never show prepared answers as live ones.
 * A guest from a demo link is a user with a `space_id`, and sees only the drafts and courses of that space. Whatever reads or changes a course goes through `can_see` in `courses.py` or `find_draft` in `studio.py`. Published courses of a space must never show up for anyone else. A new table with a guest's data needs a line in `remove` in `demo.py`.
+* A guest's answers follow a clock that may be ahead (`Space.ahead`). Read them through `memories_of` in `courses.py`, which turns their times into real ones. Sign-ins and the end of a space always use the real time.
 * Before the app is deployed with accounts (without `DEMO_ONLY`), sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
 Rules for the workflow:

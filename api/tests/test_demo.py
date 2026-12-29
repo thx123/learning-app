@@ -100,6 +100,7 @@ def test_nobody_else_sees_what_a_guest_makes(
             ("GET", f"/courses/{course}", None, 404),
             ("GET", f"/courses/{course}/lessons/{lesson}", None, 404),
             ("GET", f"/courses/{course}/review", None, refused),
+            ("POST", f"/courses/{course}/skip", {}, 403 if stranger is editor else refused),
             ("POST", f"/exercises/{exercise['id']}/attempts", answer, refused),
             ("GET", path, None, refused),
             ("POST", path, save, refused),
@@ -277,3 +278,65 @@ def test_nobody_signs_in_as_a_guest(client: TestClient, code: str) -> None:
     name = guest.get("/me").json()["email"]
     reply = client.post("/sign-in", json={"email": name, "password": "none none none"})
     assert reply.status_code == 422
+
+
+RIGHT = ("Check it, and cut it if you can't confirm it", "Who looks after onboarding on your team?")
+
+
+def answer_all(guest: TestClient, course: str, right: bool = True) -> None:
+    lesson = guest.get(f"/courses/{course}").json()["lessons"][0]["id"]
+    for exercise in guest.get(f"/courses/{course}/lessons/{lesson}").json()["exercises"]:
+        choice = next(text for text in exercise["choices"] if (text in RIGHT) == right)
+        name = guest.get("/me").json()["email"]
+        body = {"id": str(uuid4()), "choice": choice, "learner": name}
+        reply = guest.post(f"/exercises/{exercise['id']}/attempts", json=body)
+        assert reply.json()["correct"] == right
+
+
+def test_a_guest_skips_from_review_to_review_until_a_lesson_is_mastered(
+    client: TestClient, code: str, db: Session
+) -> None:
+    guest, course = come(client, code)
+    other, others_course = come(client, code)
+    skip = f"/courses/{course}/skip"
+    until = guest.get("/me").json()["guest_until"]
+    assert guest.get(f"/courses/{course}").json()["can_skip"] is False
+    assert guest.post(skip).status_code == 409  # Nothing was answered, so nothing comes back.
+    answer_all(other, others_course)
+
+    days = []
+    for mastered in (1 / 3, 2 / 3, 1):
+        answer_all(guest, course)
+        now = guest.get(f"/courses/{course}").json()
+        assert now["lessons"][0]["mastery"] == pytest.approx(mastered)
+        assert (now["next"]["kind"], now["can_skip"]) == ("rest", True)
+        wait = datetime.fromisoformat(now["next"]["review_at"]) - datetime.now(UTC)
+        days.append(round((wait + timedelta(hours=8)) / timedelta(days=1), 2))  # In real time.
+
+        assert guest.post(skip).status_code == 204
+        ahead = db.scalars(select(Space.ahead).order_by(Space.ahead.desc())).first()
+        now = guest.get(f"/courses/{course}").json()
+        assert (now["next"], now["can_skip"]) == ({"kind": "review", "exercises": 2}, False)
+        assert guest.post(skip).status_code == 204  # A second click changes nothing.
+        db.expire_all()
+        assert db.scalars(select(Space.ahead).order_by(Space.ahead.desc())).first() == ahead
+    assert days == [1, 3, 7]
+
+    # The clock is this guest's alone, and doesn't end their time here.
+    assert other.get(f"/courses/{others_course}").json()["next"]["kind"] == "rest"
+    assert guest.get("/me").json()["guest_until"] == until
+
+
+def test_what_a_guest_missed_comes_back_too(client: TestClient, code: str) -> None:
+    guest, course = come(client, code)
+    answer_all(guest, course, right=False)
+    review = guest.get(f"/courses/{course}/review").json()
+    assert (review["exercises"], review["can_skip"]) == ([], True)
+    guest.post(f"/courses/{course}/skip")
+    review = guest.get(f"/courses/{course}/review").json()
+    assert (len(review["exercises"]), review["can_skip"]) == (2, False)
+
+
+def test_only_guests_skip_ahead(editor: TestClient) -> None:
+    assert editor.post("/courses/ai-at-work/skip").status_code == 403
+    assert editor.get("/courses/ai-at-work").json()["can_skip"] is False

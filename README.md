@@ -50,7 +50,8 @@ It prints a link that starts with `http://localhost:3000/try/`. Open it and pres
 1. Choose **Draft a lesson from a source with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found, and choose what to keep. Then choose **Add to the course**.
 3. Choose **Send for review**, look at what changed, then **Approve and publish**.
-4. Choose **See the course**, open the new lesson and answer a question, as a learner would.
+4. Choose **See the course**, open the new lesson and answer its questions, as a learner would.
+5. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
 
@@ -112,6 +113,8 @@ docker compose exec api python -m learning_api.demo stop "Harbor Lane"
 ```
 
 `add` prints the link once, because the app only keeps a hash of it. Each person who starts gets a space of their own with a short course in it. Nobody else sees what they make, and it is deleted after 7 days. A guest can make 5 courses and ask for 10 lessons from AI. Of those, a real AI service answers 3 requests, and prepared answers can be used for the rest.
+
+Each guest also has a clock of their own. **Skip to the next review** moves it ahead, so that they see how questions come back without waiting for days. It changes only when their questions are due, not when their space is deleted.
 
 The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. `compose.yaml` itself is for development, and isn't safe on the internet.
 

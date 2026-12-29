@@ -4,6 +4,7 @@ import { readCourse } from "../../../lib/courses";
 import type { Schemas } from "../../../lib/api";
 import { lessonPath, reviewPath } from "../../../lib/paths";
 import { when } from "../../../lib/when";
+import { Skip } from "../skip";
 
 type Props = PageProps<"/courses/[course]">;
 
@@ -12,7 +13,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description: summary };
 }
 
-function NextStep({ course, next }: { course: string; next: NonNullable<Schemas["CourseOut"]["next"]> }) {
+type NextProps = { course: string; next: NonNullable<Schemas["CourseOut"]["next"]>; canSkip: boolean };
+
+function NextStep({ course, next, canSkip }: NextProps) {
   return (
     <section className="card" aria-labelledby="next">
       <h2 id="next">What to do next</h2>
@@ -36,13 +39,15 @@ function NextStep({ course, next }: { course: string; next: NonNullable<Schemas[
         </>
       )}
       {next.kind === "rest" && <p>You&apos;ve solved every exercise. The next review is {when(next.review_at)}.</p>}
+      {canSkip && <Skip course={course} quiet={next.kind === "lesson"} />}
     </section>
   );
 }
 
 function progress({ solved, exercises, mastery }: Schemas["LessonSummary"]) {
   if (mastery === 1) return "Mastered";
-  return `${solved} of ${exercises} solved${mastery > 0 ? `, ${Math.round(mastery * 100)}% mastered` : ""}`;
+  const state = solved === exercises ? "Done" : `${solved} of ${exercises} solved`;
+  return `${state}${mastery > 0 ? `, ${Math.round(mastery * 100)}% mastered` : ""}`;
 }
 
 export default async function CoursePage({ params }: Props) {
@@ -53,13 +58,13 @@ export default async function CoursePage({ params }: Props) {
         <h1>{course.title}</h1>
         <p>{course.summary}</p>
       </header>
-      {course.next && <NextStep course={course.id} next={course.next} />}
+      {course.next && <NextStep course={course.id} next={course.next} canSkip={course.can_skip} />}
       <ol className="lessons">
         {course.lessons.map(lesson => (
           <li key={lesson.id}>
             <Link href={lessonPath(course.id, lesson.id)}>{lesson.title}</Link>
             <span>{lesson.summary}</span>
-            <span className={lesson.mastery === 1 ? "done" : undefined}>{progress(lesson)}</span>
+            <span className={lesson.solved === lesson.exercises ? "done" : undefined}>{progress(lesson)}</span>
           </li>
         ))}
       </ol>
