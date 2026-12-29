@@ -1,8 +1,8 @@
 # src/app/
 
 * `layout.tsx`: the HTML around every page.
-* `page.tsx`: the home page. It is drawn on the server, and offers the demo link in `DEMO_LINK` if there is one.
-* `first-exercise.tsx`: the exercise on the home page. It runs in the browser.
+* `page.tsx`: the home page, a choice between the parts of the app. It is drawn on the server, and offers the studio if there is a demo link in `DEMO_LINK`. `page.test.tsx` draws it with and without one.
+* `first-exercise.tsx`: the Python question at the end of the home page. It runs in the browser.
 * `inline-code.tsx`: draws text between backticks as code.
 * `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` and `skip.tsx`, the button that takes a demo guest to the next review, run in the browser.
 * `studio/`: where editors write a course, with a preview, and review its versions. `[course]/ai/` has AI draft a lesson from a source. `actions.ts` there saves, sends and publishes.
