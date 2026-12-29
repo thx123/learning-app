@@ -8,6 +8,9 @@ export const coursePath = (course: string) => `/courses/${course}/`;
 
 export const draftPath = (course: string) => `/studio/${course}/`;
 
+export const editLessonPath = (course: string, lesson: string) =>
+  `${draftPath(course)}lessons/${encodeURIComponent(lesson)}/`;
+
 export const versionPath = (course: string, version: number) => `/studio/${course}/${version}/`;
 
 export const aiPath = (course: string) => `/studio/${course}/ai/`;

@@ -27,7 +27,8 @@ export async function readDrafts() {
   }
 }
 
-export const readDraft = (course: string) => read<Schemas["DraftOut"]>(address(course), draftPath(course));
+// `page` is where to go after signing in.
+export const readDraft = (course: string, page = draftPath(course)) => read<Schemas["DraftOut"]>(address(course), page);
 
 export const readVersion = (course: string, version: string) =>
   read<Schemas["VersionOut"]>(`${address(course)}/versions/${encodeURIComponent(version)}`, `${draftPath(course)}${version}/`);

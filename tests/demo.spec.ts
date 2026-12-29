@@ -1,7 +1,7 @@
 // Someone opens a link that they were sent, and tries the studio without an account.
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { checkLayout, runInApi } from "./helpers";
+import { checkLayout, runInApi, standing } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make a link and guests in a deployed copy");
 
@@ -20,20 +20,28 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await checkLayout(page, { axe });
 
-  // Nothing has changed yet, so the page only offers AI.
-  const nextStep = page.getByRole("region", { name: "Let AI draft a lesson" });
-  const send = page.getByRole("button", { name: "Send for review" });
-  await expect(send).toHaveCount(0);
-  await nextStep.getByRole("link", { name: "Draft a lesson with AI" }).click();
+  // Nothing has changed yet, so the main button is the one for AI.
+  await expect(standing(page)).toContainText("Published. Learners see version 1.");
+  const review = page.getByRole("button", { name: "Review changes" });
+  const ai = page.getByRole("link", { name: "Draft a lesson with AI" });
+  await expect(review).toHaveCount(0);
+  await expect(ai).not.toHaveClass(/quiet/);
+  await expect(ai).toBeInViewport();
+  await ai.click();
   await expect(page.getByRole("heading", { level: 1, name: "Draft a lesson with AI" })).toBeVisible();
   await page.getByRole("link", { name: "Back to AI for sales" }).click();
 
   // Change something, publish it, and see it as a learner.
-  const title = page.getByLabel("Lesson title");
-  await title.fill("Write a first email that is worth reading");
-  await expect(send).toBeInViewport(); // Without scrolling, and before AI has drafted anything.
-  await expect(send).not.toHaveClass("quiet");
-  await send.click();
+  await page.getByRole("link", { name: "Edit Write a first email that gets a reply" }).click();
+  await page.getByLabel("Lesson title").fill("Write a first email that is worth reading");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(standing(page)).toContainText(
+    "You changed “Write a first email that is worth reading”. Learners still see version 1.",
+  );
+  await expect(review).toBeInViewport(); // Without scrolling, and before AI has drafted anything.
+  await expect(review).not.toHaveClass("quiet");
+  await expect(ai).toHaveClass(/quiet/);
+  await review.click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
   await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
@@ -53,7 +61,7 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   expect((await stranger.goto(lesson))?.status()).toBe(404);
   await stranger.goto(link);
   await stranger.getByRole("button", { name: "Start" }).click();
-  await expect(stranger.getByLabel("Lesson title")).toHaveValue("Write a first email that gets a reply");
+  await expect(stranger.getByRole("link", { name: "Edit Write a first email that gets a reply" })).toBeVisible();
   await stranger.close();
 
   // Both places are taken.
@@ -67,17 +75,38 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page).toHaveURL(/\/sign-in\//);
 });
 
-test("the bar with the buttons doesn't cover what someone just clicked", async ({ page }) => {
+test("a guest adds a lesson from AI, and the course's page says what to do next", async ({ page, browserName }) => {
   await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
   await page.getByRole("button", { name: "Start" }).click();
-  const choice = page.getByLabel("Right answer").first();
-  await choice.evaluate(element => scrollBy(0, element.getBoundingClientRect().bottom - innerHeight + 5));
-  const { x, y, width, height } = (await choice.boundingBox())!;
-  await page.mouse.click(x + width / 2, y + height / 2); // Without scrolling first, as click() would.
-  await expect(page.getByRole("button", { name: "Send for review" })).toBeVisible();
+  await page.getByRole("link", { name: "Draft a lesson with AI" }).click();
+  await page.getByRole("button", { name: "Draft a lesson" }).click();
+  await expect(page.getByRole("heading", { name: "AI is about to start" })).toBeVisible();
+  runInApi("tests/draft_now.py", new URL(page.url()).pathname.split("/").at(-2)!);
+  await page.getByRole("button", { name: "Add to the course" }).click();
+
+  const title = "Prepare for a customer call in ten minutes";
+  await expect(standing(page)).toContainText(`You added “${title}”. Learners still see version 1.`);
+  await expect(page.getByRole("button", { name: "Review changes" })).toBeInViewport();
+  const lessons = page.locator(".outline > li");
+  await expect(lessons.filter({ hasText: title }).getByText("New", { exact: true })).toBeVisible();
+  await expect(lessons.first().locator(".tag")).toHaveCount(0);
+  await checkLayout(page, { axe: browserName !== "firefox" }); // As in courses.spec.ts.
+  await page.getByRole("button", { name: "Review changes" }).click();
+  await expect(page.getByRole("button", { name: "Approve and publish" })).toBeVisible();
+});
+
+test("the bar with the button doesn't cover the field that someone tabs to", async ({ page }) => {
+  await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("link", { name: "Edit Write a first email" }).click();
+  const field = page.getByLabel("Why it is right or wrong").first();
+  await field.evaluate(element => scrollBy(0, element.getBoundingClientRect().top - innerHeight - 5)); // Just below the window.
+  await page.getByLabel("Choice", { exact: true }).first().evaluate(element => element.focus({ preventScroll: true }));
+  await page.keyboard.press("Tab");
+  await expect(field).toBeFocused();
   const bar = (await page.locator(".save").boundingBox())!;
-  const clicked = (await choice.boundingBox())!;
-  expect(clicked.y + clicked.height).toBeLessThanOrEqual(bar.y);
+  const focused = (await field.boundingBox())!;
+  expect(focused.y + focused.height).toBeLessThanOrEqual(bar.y);
 });
 
 test("a guest finishes a lesson, and skips to its reviews instead of waiting", async ({ page, browserName }) => {
