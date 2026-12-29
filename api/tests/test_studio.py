@@ -13,6 +13,7 @@ from learning_api.editors import set_editor
 from learning_api.main import app
 from learning_api.models import Course, Lesson
 from learning_api.studio import router
+from learning_api.suggestions import router as suggestions
 from learning_api.sync import read_courses, save_courses
 
 RIGHT = "One detail about the buyer's own week"
@@ -31,12 +32,6 @@ LESSON = {
     "exercises": [QUESTION],
 }
 CONTENT = {"title": "AI for sales", "summary": "Sell with AI.", "lessons": [LESSON]}
-
-
-@pytest.fixture
-def editor(learner: TestClient, db: Session) -> TestClient:
-    assert set_editor(db, "Ada@example.com", True)
-    return learner
 
 
 def sign_up(client: TestClient, email: str) -> TestClient:
@@ -108,7 +103,7 @@ def test_only_editors_may_use_the_studio(client: TestClient, editor: TestClient)
 def test_every_studio_route_asks_for_an_editor() -> None:
     """So that a new route can't forget it."""
     assert router.routes
-    for route in router.routes:
+    for route in [*router.routes, *suggestions.routes]:
         assert isinstance(route, APIRoute)
         needs = [needed.call for needed in route.dependant.dependencies]
         assert require_editor in needs, route.path

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
@@ -13,6 +14,19 @@ export async function signUp(page: Page) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   return email;
+}
+
+// Runs Python in api/, on the browser tests' own database.
+export function runInApi(...options: string[]) {
+  execFileSync("uv", ["run", "--directory", "api", "--locked", "python", ...options], {
+    env: { ...process.env, DATABASE_URL: process.env.BROWSER_DATABASE_URL },
+  });
+}
+
+export async function openStudio(page: Page) {
+  await page.goto("/sign-up/?next=/courses/");
+  runInApi("-m", "learning_api.editors", "add", await signUp(page));
+  await page.goto("/studio/");
 }
 
 export async function checkLayout(page: Page, { axe = true } = {}) {

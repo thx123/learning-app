@@ -1,4 +1,6 @@
-"""Tells each learner's workflow where they stand: `python -m learning_api.forward`.
+"""Tells the workflows what happened in the app: `python -m learning_api.forward`.
+
+A learner's workflow hears where they stand, and a drafting workflow what the editor wants.
 
 It runs beside the API, so that answering never waits for Temporal. While Temporal is down, answers
 stay in the outbox. The workflow gets the learner's whole progress each time, not single answers, so
@@ -13,20 +15,24 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, Uuid, and_, any_, delete, func, literal, select
+from sqlalchemy import Engine, Uuid, and_, any_, delete, func, literal, select, update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 from temporalio.client import Client
+from temporalio.common import WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError, RPCStatusCode
 
 from .db import engine
 from .mastery import remember
-from .models import Attempt, Course, Exercise, Lesson, Outbox
+from .models import Attempt, Course, Exercise, Lesson, Outbox, Suggestion
 
-# These three belong to the worker, in worker/src/learning_worker/. Nothing is imported from there.
+# These belong to the worker, in worker/src/learning_worker/. Nothing is imported from there.
 WORKFLOW = "LearnerWorkflow"
 SIGNAL = "record_progress"
+DRAFTING = "DraftingWorkflow"
+WISHES = "record_wishes"
 TASK_QUEUE = "learning"
 
 PAUSE = 2  # seconds
@@ -94,18 +100,52 @@ class Forwarder:
                 .group_by(Attempt.user_id)
                 .order_by(func.min(Attempt.created_at))
             ).all()
-        for learner in waiting:
-            if self.retry_at.get(learner, datetime.min.replace(tzinfo=UTC)) > datetime.now(UTC):
+            changed = db.scalars(
+                select(Suggestion.id)
+                .where(Suggestion.told < Suggestion.changes)
+                .order_by(Suggestion.created_at)
+            ).all()
+        for id, tell in [
+            *((suggestion, self.tell_wishes) for suggestion in changed),
+            *((learner, self.tell) for learner in waiting),
+        ]:
+            if self.retry_at.get(id, datetime.min.replace(tzinfo=UTC)) > datetime.now(UTC):
                 continue
             try:
-                await self.tell(learner)
-                self.retry_at.pop(learner, None)
+                await tell(id)
+                self.retry_at.pop(id, None)
             except RPCError as error:
                 if error.status in DOWN:
                     raise
                 # The others must not wait for this one.
-                self.retry_at[learner] = datetime.now(UTC) + timedelta(seconds=RETRY_ONE)
-                log.error("Could not tell the workflow of %s: %s", learner, error)
+                self.retry_at[id] = datetime.now(UTC) + timedelta(seconds=RETRY_ONE)
+                log.error("Could not tell the workflow of %s: %s", id, error)
+
+    async def tell_wishes(self, id: UUID) -> None:
+        with Session(self.engine) as db:
+            suggestion = db.get(Suggestion, id)
+            if suggestion is None:
+                return
+            changes, state = suggestion.changes, suggestion.state
+            wishes = {"rounds": suggestion.round, "closed": state in ("added", "discarded")}
+        try:
+            await self.client.start_workflow(
+                DRAFTING,
+                {"suggestion_id": str(id)},
+                id=f"draft/{id}",
+                # It only ends once the editor is done, so late news must not start it again.
+                id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+                task_queue=TASK_QUEUE,
+                start_signal=WISHES,
+                start_signal_args=[wishes],
+            )
+        except WorkflowAlreadyStartedError:
+            log.info("The workflow of %s has already ended", id)
+        with Session(self.engine) as db:
+            # What changed since then is still to be told.
+            told = func.greatest(Suggestion.told, changes)
+            db.execute(update(Suggestion).where(Suggestion.id == id).values(told=told))
+            db.commit()
 
     async def tell(self, learner: UUID) -> None:
         with Session(self.engine) as db:

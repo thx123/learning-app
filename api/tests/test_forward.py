@@ -1,7 +1,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
@@ -9,12 +9,15 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
+from temporalio.common import WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError, RPCStatusCode
 from test_courses import ATTEMPTS, EXERCISE, FIRST, RIGHT, WRONG, choose, solve, wait
 
 from learning_api.db import engine
 from learning_api.forward import Forwarder
 from learning_api.models import Attempt, Outbox, User
+from learning_api.samples import read_samples
 from learning_api.sync import read_courses, save_courses
 
 
@@ -30,7 +33,7 @@ class Temporal:
     async def start_workflow(self, name: str, learner: Any, **options: Any) -> None:
         if self.down:
             raise RPCError("Temporal is down", RPCStatusCode.UNAVAILABLE, b"")
-        if learner["learner_id"] in self.refused:
+        if learner.get("learner_id") in self.refused:
             raise RPCError("Too many signals", RPCStatusCode.INVALID_ARGUMENT, b"")
         self.sent.append((learner, {"name": name, **options}))
         self.meanwhile()
@@ -200,3 +203,67 @@ def test_a_very_long_backlog_can_be_removed(
     asyncio.run(forwarder.forward())
     assert waiting(db) == 0
     assert [progress["version"] for progress in temporal.progress()] == [66001]
+
+
+def test_the_drafting_workflow_hears_what_the_editor_wants(
+    editor: TestClient, db: Session, temporal: Temporal, forwarder: Forwarder
+) -> None:
+    sample = read_samples()[0]
+    course = editor.post("/studio/courses", json={"title": "AI for sales"}).json()["id"]
+    path = f"/studio/courses/{course}/suggestions"
+    new = {"id": str(uuid4()), "source": sample.source, "audience": sample.audience}
+    id = editor.post(path, json=new).json()["id"]
+
+    # The editor changes their mind while Temporal is being told.
+    temporal.meanwhile = lambda: editor.post(f"{path}/{id}/discard", json={"round": 1}) and None
+    for _ in range(3):
+        asyncio.run(forwarder.forward())
+        temporal.meanwhile = lambda: None
+
+    # All of it, so that no text gets in. worker/src/learning_worker/drafting.py reads this shape.
+    assert [(started_with, options) for started_with, options in temporal.sent] == [
+        (
+            {"suggestion_id": id},
+            {
+                "name": "DraftingWorkflow",
+                "id": f"draft/{id}",
+                "id_reuse_policy": WorkflowIDReusePolicy.REJECT_DUPLICATE,
+                "task_queue": "learning",
+                "start_signal": "record_wishes",
+                "start_signal_args": [{"rounds": 1, "closed": closed}],
+            },
+        )
+        for closed in (False, True)
+    ]
+
+
+def test_late_news_does_not_start_an_ended_workflow_again(
+    editor: TestClient, db: Session, temporal: Temporal, forwarder: Forwarder
+) -> None:
+    sample = read_samples()[0]
+    course = editor.post("/studio/courses", json={"title": "AI for sales"}).json()["id"]
+    new = {"id": str(uuid4()), "source": sample.source, "audience": sample.audience}
+    editor.post(f"/studio/courses/{course}/suggestions", json=new)
+
+    def refuse() -> None:
+        raise WorkflowAlreadyStartedError(new["id"], "DraftingWorkflow")
+
+    temporal.meanwhile = refuse
+    for _ in range(2):
+        asyncio.run(forwarder.forward())
+    assert len(temporal.sent) == 1
+
+
+def test_a_request_waits_while_temporal_is_down(
+    editor: TestClient, temporal: Temporal, forwarder: Forwarder
+) -> None:
+    sample = read_samples()[0]
+    course = editor.post("/studio/courses", json={"title": "AI for sales"}).json()["id"]
+    new = {"id": str(uuid4()), "source": sample.source, "audience": sample.audience}
+    assert editor.post(f"/studio/courses/{course}/suggestions", json=new).status_code == 201
+    temporal.down = True
+    with pytest.raises(RPCError):
+        asyncio.run(forwarder.forward())
+    temporal.down = False
+    asyncio.run(forwarder.forward())
+    assert len(temporal.sent) == 1

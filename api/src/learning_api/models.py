@@ -1,16 +1,30 @@
 """The app's tables. After a change here, add a migration (see README.md)."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, LargeBinary, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    Numeric,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
-    type_annotation_map = {datetime: DateTime(timezone=True), dict[str, Any]: JSONB}
+    type_annotation_map = {
+        datetime: DateTime(timezone=True),
+        dict[str, Any]: JSONB(none_as_null=True),
+        list[Any]: JSONB(none_as_null=True),
+    }
 
 
 class User(Base):
@@ -122,6 +136,57 @@ class Version(Base):
     decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None]
     note: Mapped[str] = mapped_column(server_default=text("''"))  # What the author should change.
+
+
+class Suggestion(Base):
+    """A lesson that AI drafts from a source, for an editor to take over or not. See drafting.py."""
+
+    __tablename__ = "suggestions"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('waiting', 'working', 'ready', 'failed', 'added', 'discarded')",
+            name="suggestions_state",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    course_id: Mapped[str] = mapped_column(ForeignKey("drafts.course_id"), index=True)
+    source: Mapped[str]
+    audience: Mapped[str]
+    # Which of samples/ this is, if the AI's answers were prepared instead of asked for.
+    sample: Mapped[str | None]
+    state: Mapped[str] = mapped_column(server_default=text("'waiting'"))
+    round: Mapped[int] = mapped_column(server_default=text("1"))  # Grows with each new request.
+    note: Mapped[str] = mapped_column(server_default=text("''"))  # What this round should change.
+    problem: Mapped[str] = mapped_column(server_default=text("''"))  # Why the round failed.
+    # drafting.py's Written, and its Flags once they are known.
+    lesson: Mapped[dict[str, Any] | None]
+    flags: Mapped[list[Any] | None]
+    steps: Mapped[list[Any]] = mapped_column(server_default=text("'[]'"))  # What happened so far.
+    # The workflow has news to hear while `told` is less than `changes`.
+    changes: Mapped[int] = mapped_column(server_default=text("1"))
+    told: Mapped[int] = mapped_column(server_default=text("0"))
+    created_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AiCall(Base):
+    """What was asked of the AI, and what it cost. Rows stay when a suggestion goes, because the
+    monthly limit counts them."""
+
+    __tablename__ = "ai_calls"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    suggestion_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("suggestions.id", ondelete="SET NULL"), index=True
+    )
+    step: Mapped[str]  # such as "1.2 write": the second attempt of the first round
+    cost: Mapped[Decimal] = mapped_column(
+        Numeric(10, 6)
+    )  # dollars; the most it can be, until known
+    is_open: Mapped[bool]  # Still waiting for the answer, unless the process died.
+    reply: Mapped[dict[str, Any] | None]  # Kept, so that a step that runs again isn't paid twice.
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
 
 
 class Attempt(Base):

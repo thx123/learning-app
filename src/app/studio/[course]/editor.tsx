@@ -15,24 +15,24 @@ import {
   type Edited,
   type EditedLesson,
 } from "../../../lib/draft";
-import { coursePath, versionPath } from "../../../lib/paths";
+import { aiPath, coursePath, suggestionPath, versionPath } from "../../../lib/paths";
 import { saveDraft, sendForReview, takeDown } from "../actions";
-import { states } from "../states";
+import { FAILED, isWorking, states, suggestionStates } from "../states";
+import { Refresher } from "./refresher";
 import { LessonFields } from "./lesson-fields";
 import { Preview } from "./preview";
 
 type Draft = components["schemas"]["DraftOut"];
 
 const AUTOSAVE = 1_500; // milliseconds
-const FAILED = { problem: "That didn't work. Check your connection, then try again." };
 
-export function Editor({ draft }: { draft: Draft }) {
+export function Editor({ draft, open }: { draft: Draft; open?: string }) {
   const router = useRouter();
   const [content, setContent] = useState(() => startEditing(draft.content));
   const [saved, setSaved] = useState(draft); // What the API last said.
   const [isChanged, setChanged] = useState(false);
   const [isSending, setSending] = useState(false);
-  const [chosen, setChosen] = useState(content.lessons[0]?.key);
+  const [chosen, setChosen] = useState((content.lessons.find(lesson => lesson.id === open) ?? content.lessons[0])?.key);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   // The same as the states above, for code that runs after a wait.
@@ -251,6 +251,23 @@ export function Editor({ draft }: { draft: Draft }) {
             >
               Add a lesson
             </button>
+            {content.lessons.length < 30 && (
+              <p>
+                <Link href={aiPath(draft.id)}>Draft a lesson from a source with AI</Link>
+              </p>
+            )}
+            {/* From the page and not from the last save, so that a refresh shows how far AI is. */}
+            {draft.suggestions.some(({ state }) => isWorking(state)) && <Refresher />}
+            {draft.suggestions.length > 0 && (
+              <ul className="lessons plain" aria-label="Lessons from AI">
+                {draft.suggestions.map(({ id, title, state }) => (
+                  <li key={id}>
+                    <Link href={suggestionPath(draft.id, id)}>{title || "A new lesson"}</Link>
+                    <span>{suggestionStates[state]}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           {lesson && (
             <LessonFields

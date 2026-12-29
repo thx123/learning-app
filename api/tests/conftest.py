@@ -7,6 +7,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "postgresql+psycopg://learning:learning@127.0.0.1:5433/learning_app_test",
 )
 
+os.environ.pop("AI", None)  # Never ask a real AI.
+
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -15,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from learning_api.db import engine
+from learning_api.editors import set_editor
 from learning_api.main import app
 from learning_api.sync import read_courses, save_courses
 
@@ -37,7 +40,7 @@ def tables(alembic_config: Config) -> None:
 @pytest.fixture
 def db(tables: None) -> Iterator[Session]:
     with Session(engine) as session:
-        session.execute(text("TRUNCATE users, courses, drafts CASCADE"))
+        session.execute(text("TRUNCATE users, courses, drafts, ai_calls CASCADE"))
         session.commit()
         save_courses(session, read_courses())
         yield session
@@ -53,3 +56,9 @@ def learner(client: TestClient) -> TestClient:
     """A browser that is signed in."""
     token = client.post("/sign-up", json={"email": "ada@example.com", "password": PASSWORD})
     return TestClient(app, headers={"Authorization": f"Bearer {token.json()['token']}"})
+
+
+@pytest.fixture
+def editor(learner: TestClient, db: Session) -> TestClient:
+    assert set_editor(db, "Ada@example.com", True)
+    return learner

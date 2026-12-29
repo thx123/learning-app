@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 
 LOCAL = "postgresql+psycopg://learning:learning@127.0.0.1:5433/learning_app"
 
-engine = create_engine(os.environ.get("DATABASE_URL", LOCAL), pool_pre_ping=True)
+engine = create_engine(
+    os.environ.get("DATABASE_URL", LOCAL),
+    pool_pre_ping=True,
+    hide_parameters=True,  # Errors go to the log, and must not take people's texts there.
+)
 
 
 def open_session() -> Iterator[Session]:

@@ -1,6 +1,6 @@
 # worker/
 
-The Temporal workflow that follows a learner, and the worker that runs it. Managed with [uv](https://docs.astral.sh/uv/).
+The Temporal workflows, one that follows a learner and one that has a lesson drafted, and the worker that runs them. Managed with [uv](https://docs.astral.sh/uv/).
 
 * [`src/learning_worker/`](src/learning_worker/README.md): the code. Start with `workflow.py`.
 * [`tests/`](tests/README.md): `uv run pytest`

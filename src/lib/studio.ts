@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { api, ApiError, type Schemas } from "./api";
-import { draftPath, signInPath, STUDIO } from "./paths";
+import { aiPath, draftPath, signInPath, STUDIO, suggestionPath } from "./paths";
 
 // The API decides who is an editor. Everyone else is told so on the studio's first page.
 async function read<T>(path: string, page: string): Promise<T> {
@@ -31,3 +31,8 @@ export const readDraft = (course: string) => read<Schemas["DraftOut"]>(address(c
 
 export const readVersion = (course: string, version: string) =>
   read<Schemas["VersionOut"]>(`${address(course)}/versions/${encodeURIComponent(version)}`, `${draftPath(course)}${version}/`);
+
+export const readAi = (course: string) => read<Schemas["AiInfo"]>("/studio/ai", aiPath(course));
+
+export const readSuggestion = (course: string, id: string) =>
+  read<Schemas["SuggestionOut"]>(`${address(course)}/suggestions/${encodeURIComponent(id)}`, suggestionPath(course, id));

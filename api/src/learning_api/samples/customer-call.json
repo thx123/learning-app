@@ -1,0 +1,596 @@
+{
+  "id": "customer-call",
+  "name": "Preparing for a customer call",
+  "audience": "Salespeople who have never used an AI assistant at work",
+  "source": "Preparing for customer calls with the AI assistant\nA guide for the sales team at Harbor Lane, an invented company\n\nMost of our first calls go wrong in the first five minutes, because the rep asks something that the customer has already answered on their website or in an earlier email. The assistant can fix this in about ten minutes of preparation.\n\nStep 1: Collect. Paste three things into the assistant: the customer's last two emails, your notes from earlier calls, and the text of their latest public announcement. The assistant only knows what you paste. It has no access to our customer records, and it will not tell you that something is missing.\n\nStep 2: Ask for a brief. Use this request: \"List what this customer cares about, what they have already told us, and three open questions. Quote the line behind each point.\" The quotes matter. In our first month, one brief in five had a point that nobody had ever said. Checking the quotes found every one of them.\n\nStep 3: Check. Read each quote in the original. Delete any point without one. Don't correct it from memory, because a guess that sounds right is harder to spot later.\n\nStep 4: Choose one question. Open the call with the question that only this customer could answer. Don't read the brief aloud.\n\nWhat not to paste: Never paste prices from another customer's contract, personal phone numbers, or anything marked confidential. If you are unsure, leave it out and ask the sales operations lead.\n",
+  "notes": [
+    "Make it shorter, and add a question about what not to paste."
+  ],
+  "answers": {
+    "1.1 write": {
+      "title": "Prepare for a customer call in ten minutes",
+      "summary": "Turn emails and notes into a short brief that you can trust.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Start with what you already have",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Most first calls go wrong in the first five minutes, because you ask something that the customer has already answered.",
+              "quote": "Most of our first calls go wrong in the first five minutes, because the rep asks something that the customer has already answered on their website or in an earlier email."
+            },
+            {
+              "text": "Ten minutes of preparation with the assistant can fix that.",
+              "quote": "The assistant can fix this in about ten minutes of preparation."
+            },
+            {
+              "text": "Teams that prepare this way win 30% more deals.",
+              "quote": "Teams that prepare with the assistant win 30% more deals."
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Paste in the customer's last two emails, your notes from earlier calls and their latest public announcement.",
+              "quote": "the customer's last two emails, your notes from earlier calls, and the text of their latest public announcement"
+            },
+            {
+              "text": "The assistant warns you when something is missing.",
+              "quote": "The assistant only knows what you paste. It has no access to our customer records, and it will not tell you that something is missing."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Ask for a brief that you can check",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Ask it to list what the customer cares about, what they have already told you, and three open questions.",
+              "quote": "List what this customer cares about, what they have already told us, and three open questions."
+            },
+            {
+              "text": "Ask for the line behind each point, too.",
+              "quote": "Quote the line behind each point."
+            },
+            {
+              "text": "Read each quote in the original, and delete any point without one.",
+              "quote": "Read each quote in the original. Delete any point without one."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Open with one question",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Start the call with the question that only this customer could answer.",
+              "quote": "Open the call with the question that only this customer could answer."
+            },
+            {
+              "text": "Customers notice at once when you have done your homework.",
+              "quote": ""
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "The brief says that your customer will open a second warehouse. There is no quote behind it. What do you do?",
+          "quote": "Delete any point without one.",
+          "choices": [
+            {
+              "text": "Keep it, because it sounds likely",
+              "why": "In the first month, one brief in five had a point that nobody had said.",
+              "correct": false
+            },
+            {
+              "text": "Delete the point from the brief, because without a quote you can't tell whether the customer ever said it, and asking about it could embarrass you",
+              "why": "Without a quote, nothing shows that the customer said it.",
+              "correct": true
+            },
+            {
+              "text": "Correct it from memory before the call",
+              "why": "A guess that sounds right is harder to spot later.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You want a brief for tomorrow's call. What do you paste into the assistant?",
+          "quote": "The assistant only knows what you paste.",
+          "choices": [
+            {
+              "text": "The last two emails, your call notes and their latest announcement",
+              "why": "These hold what the customer has already told you.",
+              "correct": true
+            },
+            {
+              "text": "Only the company's name, because it can look up the rest",
+              "why": "It only knows what you paste, and it won't say that something is missing.",
+              "correct": false
+            },
+            {
+              "text": "Another customer's contract, to show what a good deal looks like",
+              "why": "Prices from another customer's contract must never go in.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    "1.1 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": false,
+          "reason": "The source says nothing about winning deals."
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": false,
+          "reason": "The source says the opposite: the assistant won't tell you."
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 6,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 7,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 8,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 9,
+          "fine": false,
+          "reason": "This states a fact that the source doesn't mention."
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    },
+    "1.2 write": {
+      "title": "Prepare for a customer call in ten minutes",
+      "summary": "Turn emails and notes into a short brief that you can trust.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Start with what you already have",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Most first calls go wrong in the first five minutes, because you ask something that the customer has already answered.",
+              "quote": "Most of our first calls go wrong in the first five minutes, because the rep asks something that the customer has already answered on their website or in an earlier email."
+            },
+            {
+              "text": "Ten minutes of preparation with the assistant can fix that.",
+              "quote": "The assistant can fix this in about ten minutes of preparation."
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Paste in the customer's last two emails, your notes from earlier calls and their latest public announcement.",
+              "quote": "the customer's last two emails, your notes from earlier calls, and the text of their latest public announcement"
+            },
+            {
+              "text": "Check that nothing is missing, because the assistant won't tell you.",
+              "quote": "The assistant only knows what you paste. It has no access to our customer records, and it will not tell you that something is missing."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Ask for a brief that you can check",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Ask it to list what the customer cares about, what they have already told you, and three open questions.",
+              "quote": "List what this customer cares about, what they have already told us, and three open questions."
+            },
+            {
+              "text": "Ask for the line behind each point, too.",
+              "quote": "Quote the line behind each point."
+            },
+            {
+              "text": "Read each quote in the original, and delete any point without one.",
+              "quote": "Read each quote in the original. Delete any point without one."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Open with one question",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Start the call with the question that only this customer could answer.",
+              "quote": "Open the call with the question that only this customer could answer."
+            },
+            {
+              "text": "Customers can tell when you have prepared.",
+              "quote": ""
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "The brief says that your customer will open a second warehouse. There is no quote behind it. What do you do?",
+          "quote": "Delete any point without one.",
+          "choices": [
+            {
+              "text": "Keep it, because it sounds likely",
+              "why": "In the first month, one brief in five had a point that nobody had said.",
+              "correct": false
+            },
+            {
+              "text": "Delete the point, because nobody may have said it",
+              "why": "Without a quote, nothing shows that the customer said it.",
+              "correct": true
+            },
+            {
+              "text": "Correct it from memory before the call",
+              "why": "A guess that sounds right is harder to spot later.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You want a brief for tomorrow's call. What do you paste into the assistant?",
+          "quote": "The assistant only knows what you paste.",
+          "choices": [
+            {
+              "text": "The last two emails, your call notes and their latest announcement",
+              "why": "These hold what the customer has already told you.",
+              "correct": true
+            },
+            {
+              "text": "Only the company's name, because it can look up the rest",
+              "why": "It only knows what you paste, and it won't say that something is missing.",
+              "correct": false
+            },
+            {
+              "text": "Another customer's contract, to show what a good deal looks like",
+              "why": "Prices from another customer's contract must never go in.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    "1.2 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 6,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 7,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 8,
+          "fine": false,
+          "reason": "This states a fact that the source doesn't mention."
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    },
+    "2.1 write": {
+      "title": "Prepare for a customer call in ten minutes",
+      "summary": "Turn emails and notes into a short brief that you can trust.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Collect",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Paste in the customer's last two emails, your notes from earlier calls and their latest public announcement.",
+              "quote": "the customer's last two emails, your notes from earlier calls, and the text of their latest public announcement"
+            },
+            {
+              "text": "Leave out other customers' prices, personal phone numbers and anything marked confidential.",
+              "quote": "Never paste prices from another customer's contract, personal phone numbers, or anything marked confidential."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Ask, then check",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Ask it to list what the customer cares about, what they have already told you, and three open questions.",
+              "quote": "List what this customer cares about, what they have already told us, and three open questions."
+            },
+            {
+              "text": "Ask for the line behind each point, too.",
+              "quote": "Quote the line behind each point."
+            },
+            {
+              "text": "Read each quote in the original, and delete any point without one.",
+              "quote": "Read each quote in the original. Delete any point without one."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Open with one question",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Start the call with the question that only this customer could answer.",
+              "quote": "Open the call with the question that only this customer could answer."
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "The brief says that your customer will open a second warehouse. There is no quote behind it. What do you do?",
+          "quote": "Delete any point without one.",
+          "choices": [
+            {
+              "text": "Keep it, because it sounds likely",
+              "why": "In the first month, one brief in five had a point that nobody had said.",
+              "correct": false
+            },
+            {
+              "text": "Delete the point, because nobody may have said it",
+              "why": "Without a quote, nothing shows that the customer said it.",
+              "correct": true
+            },
+            {
+              "text": "Correct it from memory before the call",
+              "why": "A guess that sounds right is harder to spot later.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You want a brief for tomorrow's call. What do you paste into the assistant?",
+          "quote": "The assistant only knows what you paste.",
+          "choices": [
+            {
+              "text": "The last two emails, your call notes and their latest announcement",
+              "why": "These hold what the customer has already told you.",
+              "correct": true
+            },
+            {
+              "text": "Only the company's name, because it can look up the rest",
+              "why": "It only knows what you paste, and it won't say that something is missing.",
+              "correct": false
+            },
+            {
+              "text": "Another customer's contract, to show what a good deal looks like",
+              "why": "Prices from another customer's contract must never go in.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "A price list marked confidential would make the brief better. What do you do?",
+          "quote": "Never paste prices from another customer's contract, personal phone numbers, or anything marked confidential.",
+          "choices": [
+            {
+              "text": "Paste it, and delete the chat after the call",
+              "why": "Once it is pasted, it has already been shared.",
+              "correct": false
+            },
+            {
+              "text": "Paste it, but take out the customer's name",
+              "why": "The mark is about the whole document, not only the name.",
+              "correct": false
+            },
+            {
+              "text": "Leave it out, whatever it would add to the brief",
+              "why": "Nothing marked confidential goes into the assistant.",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "2.1 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    }
+  }
+}
