@@ -71,7 +71,7 @@ It deletes every container while a workflow waits, and starts again. The workflo
 | http://localhost:8080 | Every workflow behind the app, in Temporal |
 | http://localhost:8000/docs | The API |
 
-**To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time.
+**To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time. To delete it and start again from nothing, run `make reset`. It asks first.
 
 ### If something goes wrong
 
@@ -197,6 +197,7 @@ To change the code or run the tests, you also need [uv](https://docs.astral.sh/u
 |---|---|
 | `make dev` | Starts the app, and makes a link to try it. Installs what is missing first |
 | `make stop` | Stops everything in Docker, and keeps the data |
+| `make reset` | Asks first, then deletes every account, studio course, answer and workflow |
 | `make demo-crash` | Crashes everything, and shows a workflow carrying on |
 | `make check` | Looks for mistakes, personal details and keys |
 | `make test` | Runs every test, also in three browsers and at phone size. About 3 minutes |
