@@ -2,12 +2,12 @@
 
 A public web app for learning Python and AI skills for work. Next.js (App Router) and TypeScript for the pages, FastAPI (`api/`) for accounts, courses and answers, and Temporal workflows in Python (`worker/`).
 
-* This repo is meant to be **public**. Never add personal details, private notes or keys. `make check-private` looks for them, before each commit and in CI. Use invented people and organizations and `example.com` in tests and examples, and never commit a database dump or a real learner's words.
+* This repo is meant to be **public**. Never add personal details, private notes or keys. `scripts/check-private.sh` looks for them, before each commit and in CI. Use invented people and organizations and `example.com` in tests and examples, and never commit a database dump or a real learner's words.
 * `public/python/` is a copy of [Python Lab](https://github.com/thx123/python-lab). Never edit it here; update it with `npm run sync-lab`.
 * This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` before using one of its features.
 * Import `src/lib/lab.ts` only in server code. It loads every topic.
 * `trailingSlash` in `next.config.ts` keeps the lab's relative links working. `/python/` breaks without it.
-* Before you call a change done, run `make check`, `make test` and `make test-browser`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo` too. After a change to `worker/` or `forward.py`, run `make check-reminders` and `make check-drafting`.
+* Before you call a change done, run `make check` and `make test`. After a change to the API's routes or shapes, run `make types`. After a change to `worker/`, `temporal/` or `compose.yaml`, run `make demo-crash` too. After a change to `worker/` or `forward.py`, run `scripts/check-reminders.sh` and `scripts/check-drafting.sh`. Keep the `Makefile` short: a new check belongs in `check` or `test`, not in a target of its own.
 
 ## Build tools
 

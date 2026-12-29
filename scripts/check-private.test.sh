@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests check-private.sh in a new repository: `make test-private`.
+# Tests check-private.sh in a new repository. `make test` runs it.
 set -euo pipefail
 script="$(cd "$(dirname "$0")" && pwd)/check-private.sh"
 for name in $(env | sed -n 's/^\(GIT_[A-Z_]*\)=.*/\1/p'); do unset "$name"; done

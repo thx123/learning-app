@@ -24,44 +24,51 @@ To get Git and `make` together:
 * **Ubuntu or Debian:** run `sudo apt install git make`.
 * **Windows:** install [WSL](https://learn.microsoft.com/windows/wsl/install), then follow the Ubuntu step inside it.
 
-**1. Get the code and start it.** The first start takes longer, because Docker downloads what it needs.
+**1. Get the code and start it.**
 
 ```bash
 git clone https://github.com/thx123/learning-app
 cd learning-app
-npm ci
 make dev
 ```
 
-`npm ci` may print warnings about ESLint and `fsevents`. You can ignore them.
+The first start takes longer, because it downloads what it needs. `npm` may print warnings about ESLint and `fsevents`. You can ignore them. Then it prints two links:
 
-When it says `Ready`, open http://localhost:3000. Leave this terminal open.
+```
+When it says Ready below, open:
 
-**2. Make yourself a demo link.** In a second terminal, in the same folder:
-
-```bash
-docker compose exec api python -m learning_api.demo add "My demo"
+  Try the app         http://localhost:3000/try/...
+  See the workflows   http://localhost:8080 (Temporal)
 ```
 
-It prints a link that starts with `http://localhost:3000/try/`. Open it and press **Start**. There is no account to create. The link is shown only once, so if you lose it, make another with a different name.
+**2. Open the first link, and press Start.** There is no account to create.
 
 **3. Turn an expert's notes into a lesson.** You are now in a sample course, "AI for sales".
 
 1. Choose **Draft a lesson from a source with AI**, then **Draft a lesson**. The notes are already filled in.
-2. See what the checks found, and choose what to keep. Then choose **Add to the course**.
-3. Choose **Send for review**, look at what changed, then **Approve and publish**.
-4. Choose **See the course**, open the new lesson and answer its questions, as a learner would.
-5. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
+2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision.
+3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
+4. Choose **Send for review**, look at what changed, then **Approve and publish**.
+5. Choose **See the course**, open the new lesson and answer its questions, as a learner would.
+6. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
 
-**4. Look around.**
+**4. Crash it.** In a second terminal, in the same folder:
+
+```bash
+make demo-crash
+```
+
+It deletes every container while a workflow waits, and starts again. The workflow goes on where it was. It takes about a minute, and prints a link to watch it.
+
+**5. Look around.**
 
 | Open | To see |
 |---|---|
 | http://localhost:3000/courses/ | The courses, including "AI skills for work" |
 | http://localhost:3000/python/ | Python Lab |
-| http://localhost:8080 | The workflows behind the app, in Temporal |
+| http://localhost:8080 | Every workflow behind the app, in Temporal |
 | http://localhost:8000/docs | The API |
 
 **To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time.
@@ -73,7 +80,7 @@ What AI writes here was prepared in advance, so nothing is sent to an AI service
 | `Cannot connect to the Docker daemon` | Start Docker, then run `make dev` again |
 | `port is already allocated` | Another program uses port 5433, 7233, 8000 or 8080. Stop it, then run `make dev` again |
 | The app opens on another port than 3000 | Something else uses 3000. Stop it and run `make dev` again, because demo links point to 3000 |
-| `There is already a link with this name` | Use another name in step 2 |
+| You lost the link, or it has ended | Press Ctrl+C and run `make dev` again. It prints a new one |
 
 ## The courses
 
@@ -98,7 +105,7 @@ An editor can also paste something that an expert wrote and say who it is for. A
 3. If something is wrong, AI gets one chance to fix it. What is still wrong is shown to the editor, and left out unless they decide otherwise.
 4. The editor chooses what to keep, or asks for a change. Nothing reaches learners without the usual review.
 
-A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. `make check-drafting` deletes every container halfway, and the lesson still comes.
+A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. `scripts/check-drafting.sh` deletes every container halfway, and the lesson still comes.
 
 Without a key, this works with one example, and nothing goes to an AI service. Claude wrote the example's answers in advance, with a few mistakes on purpose, so that the checks have something to find. For any other source, make the two files that `.env.example` describes: `.env` turns Gemini on, and `.env.drafter` holds the key, which only the drafting process gets. Each call counts against a monthly limit before it is made, and the app stops at that limit. The code for Gemini follows its documentation, and is only tested against a stand-in so far.
 
@@ -132,7 +139,7 @@ The browser never calls the API itself. Next.js does, with a sign-in token that 
 
 Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. A small process, the forwarder, tells it about answers in "AI skills for work".
 
-Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder then sends where the learner stands, not the single answer, so nothing goes wrong if a message comes twice or late. It keeps trying while Temporal is down (`make check-reminders` shows it). Temporal gets a learner's id and results, but no email address.
+Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder then sends where the learner stands, not the single answer, so nothing goes wrong if a message comes twice or late. It keeps trying while Temporal is down (`scripts/check-reminders.sh` shows it). Temporal gets a learner's id and results, but no email address.
 
 The workflow waits for whichever comes first: a review by the learner, or the next thing to do for them.
 
@@ -142,7 +149,7 @@ The workflow waits for whichever comes first: a review by the learner, or the ne
 
 Messages only go to the worker's log so far: `docker compose logs worker`.
 
-`make demo` shows what that is worth. It starts a workflow, kills and deletes every container while the workflow waits, and starts again from the database's files. The reminder still goes out.
+`make demo-crash` shows what that is worth. It starts a workflow, kills and deletes every container while the workflow waits, and starts again from the database's files. The reminder still goes out.
 
 How it copes with years:
 
@@ -186,12 +193,14 @@ Left out on purpose, to keep the prototype small: video, payments, a marketplace
 
 To change the code or run the tests, you also need [uv](https://docs.astral.sh/uv/).
 
-```bash
-make setup    # installs everything, and checks each commit for private details
-make dev      # starts the app
-make demo     # shows a workflow surviving the loss of its containers
-make          # lists the other commands
-```
+| Command | What it does |
+|---|---|
+| `make dev` | Starts the app, and makes a link to try it. Installs what is missing first |
+| `make stop` | Stops everything in Docker, and keeps the data |
+| `make demo-crash` | Crashes everything, and shows a workflow carrying on |
+| `make check` | Looks for mistakes, personal details and keys |
+| `make test` | Runs every test, also in three browsers and at phone size. About 3 minutes |
+| `make types` | Makes the web app's types again, after a change to the API |
 
 For Python Lab alone, `npm ci` and `npm run dev` are enough.
 
@@ -205,15 +214,7 @@ docker compose exec worker learner status ada
 docker compose exec worker learner leave ada
 ```
 
-### Check it
-
-```bash
-make check                           # lint, types and a search for private details
-make test                            # logic, API and workflows
-npx playwright install               # once: the browsers
-make test-browser                    # builds the app, then tests it in three browsers and at phone size
-APP_URL=https://... make test-browser      # tests a deployed copy
-```
+To run only some tests, use `npm test`, `npm run test:browser`, or `uv run pytest` in `api/` or `worker/`. To test a deployed copy, run `APP_URL=https://... npm run test:browser`.
 
 ## What's where
 
@@ -227,7 +228,7 @@ APP_URL=https://... make test-browser      # tests a deployed copy
 | [`temporal/`](temporal/README.md) | Setup for the local Temporal server that `compose.yaml` starts |
 | [`scripts/`](scripts/README.md) | The checks that stop everything halfway, the search for private details, and the command that updates Python Lab |
 | [`tests/`](tests/README.md) | Browser tests |
-| `.githooks/` | Runs the search for private details before each commit. `make setup` turns it on |
+| `.githooks/` | Runs the search for private details before each commit. `make dev` turns it on |
 | [`.github/workflows/`](.github/workflows/README.md) | CI |
 
 ## Python Lab
