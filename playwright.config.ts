@@ -15,7 +15,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0, // Python comes over the network.
   reporter: "list",
-  use: { baseURL: deployed ?? local },
+  use: { baseURL: deployed ?? local, trace: "retain-on-failure" },
   webServer: deployed
     ? undefined
     : [

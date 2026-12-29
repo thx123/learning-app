@@ -5,25 +5,32 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import type { components } from "../../../lib/api-types";
 import { findChanges, move, removeAt, type Edited, type EditedLesson } from "../../../lib/draft";
 import { aiPath, coursePath, editLessonPath, suggestionPath, versionPath } from "../../../lib/paths";
+import { findPlace, judge, SUMMARY, TITLE } from "../../../lib/review";
 import { sendForReview, takeDown } from "../actions";
 import { FAILED, isWorking, states, suggestionStates } from "../states";
 import { Refresher } from "./refresher";
 import { SaveStatus } from "./save-status";
+import { ReviewButton, StandingCard } from "./standing-card";
 import { useDraft, type Draft } from "./use-draft";
 
-type Live = Pick<components["schemas"]["VersionOut"], "number" | "content">; // what learners see
+type Version = components["schemas"]["VersionOut"];
 
-export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
+type Props = {
+  draft: Draft;
+  live?: Version; // what learners see
+  returned?: Version; // The newest version, if it was sent back.
+};
+
+export function Editor({ draft: opened, live, returned }: Props) {
   const { content, draft, status, isLeaving, edit, save, say, leave, addLesson } = useDraft(opened);
-  const { id, problems, versions, suggestions, published, unsent } = draft;
+  const { id, problems, versions, suggestions, published } = draft;
   const [tooEarly, setTooEarly] = useState(0); // How often it was sent before it was finished.
-  const problemList = useRef<HTMLElement>(null);
+  const problemList = useRef<HTMLParagraphElement>(null);
   const lessonsHeading = useRef<HTMLHeadingElement>(null);
-  const waiting = versions.find(({ state }) => state === "waiting")?.number;
   const changes = live && findChanges(live.content, draft.content);
-  // The page has one blue button. Without anything to review, it is the one for AI.
-  const canReview = published || waiting ? unsent : content.lessons.length > 0;
-  const offersAi = !canReview && !waiting;
+  const { state, next, canReview } = judge(draft, returned);
+  const waiting = state === "waiting" ? versions[0]?.number : undefined;
+  const place = next === "edit" && returned ? findPlace(returned, draft.content) : undefined;
 
   // Moving and removing are done with one click, so they don't wait for a pause.
   const editLessons = (lessons: EditedLesson[]) => {
@@ -37,7 +44,11 @@ export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
       if (!saved) return;
       if (saved.problems.length) {
         setTooEarly(count => count + 1);
-        say("Fix what is listed below first.");
+        say("Fix what is listed first.");
+        return;
+      }
+      if (!judge(saved, returned).canReview) {
+        say("There is nothing new to review.");
         return;
       }
       const reply = await sendForReview(id, saved.revision).catch(() => FAILED);
@@ -49,45 +60,62 @@ export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
     if (tooEarly) problemList.current?.focus();
   }, [tooEarly]);
 
+  // From a version that was sent back, whose note is about this field.
+  useEffect(() => {
+    const field = location.hash.slice(1);
+    if (field === TITLE || field === SUMMARY) openField(field);
+  }, []);
+
   return (
     <main className="narrow">
       <header>
         <h1>{content.title || "Untitled"}</h1>
       </header>
-      <section className="card standing" aria-label="What learners see">
-        <Standing draft={draft} live={live?.number} changes={changes?.text}>
+      <StandingCard>
+        <Standing draft={draft} returned={returned} live={live?.number} changes={changes?.text}>
           <SaveStatus {...status} />
         </Standing>
+        {problems.length > 0 && (
+          <div className="missing">
+            <p ref={problemList} tabIndex={-1}>
+              Before you can review {waiting ? "them" : "it"}:
+            </p>
+            <ul>
+              {problems.map(problem => (
+                <li key={problem}>
+                  <Problem draft={draft} text={problem} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="row">
-          {unsent && (
-            <button type="button" className={canReview ? undefined : "quiet"} onClick={review} disabled={isLeaving}>
-              {published ? "Review changes" : "Review course"}
-            </button>
-          )}
-          {waiting && (
-            <Link className={canReview ? "next quiet" : "next"} href={versionPath(id, waiting)}>
-              Review version {waiting}
-            </Link>
-          )}
           {published && (
             <Link className="next quiet" href={coursePath(id)}>
               See the course
             </Link>
           )}
+          {waiting && (
+            <Link className={next === "decide" ? "next" : "next quiet"} href={versionPath(id, waiting)}>
+              Review version {waiting}
+            </Link>
+          )}
+          {place?.lesson && (
+            <Link className="next" href={editLessonPath(id, place.lesson)}>
+              {place.label}
+            </Link>
+          )}
+          {place?.field && (
+            <button type="button" onClick={() => openField(place.field)}>
+              {place.label}
+            </button>
+          )}
+          {/* The last one, so that nothing next to it moves when it comes and goes. */}
+          <ReviewButton canReview={canReview} isLeaving={isLeaving} onReview={review}>
+            {waiting ? "Review latest changes" : published ? "Review changes" : "Review course"}
+          </ReviewButton>
         </div>
-      </section>
-      {problems.length > 0 && (
-        <details className="card" open>
-          <summary ref={problemList}>Before it can be reviewed: {problems.length}</summary>
-          <ul>
-            {problems.map(problem => (
-              <li key={problem}>
-                <ProblemLink draft={draft} problem={problem} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      </StandingCard>
       <div inert={isLeaving}>
         <section aria-labelledby="lessons">
           <h2 id="lessons" ref={lessonsHeading} tabIndex={-1}>
@@ -144,7 +172,7 @@ export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
           {content.lessons.length < 30 && (
             <>
               <div className="row">
-                <Link className={offersAi ? "next" : "next quiet"} href={aiPath(id)}>
+                <Link className={next === "ai" ? "next" : "next quiet"} href={aiPath(id)}>
                   Draft a lesson with AI
                 </Link>
                 <button type="button" className="quiet" onClick={addLesson}>
@@ -173,40 +201,57 @@ export function Editor({ draft: opened, live }: { draft: Draft; live?: Live }) {
   );
 }
 
-// Where the course is on its way to learners.
-type StandingProps = { draft: Draft; live?: number; changes?: string; children: ReactNode };
+type StandingProps = Pick<Props, "draft" | "returned"> & { live?: number; changes?: string; children: ReactNode };
 
-function Standing({ draft: { versions, published, unsent }, live, changes, children }: StandingProps) {
+function Standing({ draft, returned, live, changes, children }: StandingProps) {
+  const { published, unsent, versions } = draft;
   const [latest] = versions;
-  const isWaiting = latest?.state === "waiting";
-  const isLive = published && !unsent && !isWaiting;
-  let heading = "Not published";
-  if (isLive) heading = "What learners see";
-  else if (isWaiting) heading = `Version ${latest.number} is waiting for a review`;
-  else if (published) heading = "Changes to publish";
+  const { state, canReview, isUnchanged } = judge(draft, returned);
+  let heading = published ? "Changes to publish" : "Not published";
+  let text = published ? `${changes} Learners still see version ${live}.` : "Only editors see this course.";
+  if (state === "live") {
+    heading = "What learners see";
+    text = `Published. Learners see version ${live}.`;
+  } else if (latest?.state === "waiting") {
+    heading = `Version ${latest.number} is waiting for a review`;
+    if (unsent) text = "It doesn't have your latest changes.";
+    if (canReview) text += ` Reviewing them makes version ${latest.number + 1}, which replaces it.`;
+  } else if (latest?.state === "returned") {
+    heading = `Version ${latest.number} was sent back`;
+    text = `“${latest.note}” ${isUnchanged ? "Change it below, then review it again." : text}`;
+  } else if (latest?.state === "approved" && !published) {
+    text += " Approving a new version shows it to learners again.";
+  }
   return (
     <>
       <div className="heading">
         <h2>{heading}</h2>
         {children}
       </div>
-      {isLive ? (
-        <p>Published. Learners see version {live}.</p>
-      ) : (
-        <p>
-          {isWaiting && unsent && "It doesn't have your latest changes. "}
-          {latest?.state === "returned" && `Version ${latest.number} was sent back: “${latest.note}” `}
-          {published ? `${changes} Learners still see version ${live}.` : "Only editors see this course."}
-        </p>
-      )}
+      <p>{text}</p>
     </>
   );
 }
 
-// The API names a lesson by its place.
-function ProblemLink({ draft: { id, content }, problem }: { draft: Draft; problem: string }) {
-  const lesson = content.lessons[Number(/^Lesson (\d+)/.exec(problem)?.[1]) - 1];
-  return lesson?.id ? <Link href={editLessonPath(id, lesson.id)}>{problem}</Link> : problem;
+function openField(id: string) {
+  const field = document.getElementById(id);
+  field?.closest("details")?.setAttribute("open", "");
+  field?.focus();
+}
+
+const fields: Record<string, string> = { "The course needs a title.": TITLE, "The course needs a summary.": SUMMARY };
+
+// Leads to where it can be fixed. The API names a lesson by its place.
+function Problem({ draft: { id, content }, text }: { draft: Draft; text: string }) {
+  const lesson = content.lessons[Number(/^Lesson (\d+)/.exec(text)?.[1]) - 1];
+  if (lesson?.id) return <Link href={editLessonPath(id, lesson.id)}>{text}</Link>;
+  const field = fields[text];
+  if (!field) return text;
+  return (
+    <button type="button" className="as-link" onClick={() => openField(field)}>
+      {text}
+    </button>
+  );
 }
 
 type FieldsProps = { content: Edited; problem: string; onChange: (content: Edited) => void };
@@ -220,11 +265,21 @@ function CourseFields({ content, problem, onChange }: FieldsProps) {
       <div className="fields">
         <label>
           Course title
-          <input value={title} maxLength={300} onChange={event => onChange({ ...content, title: event.target.value })} />
+          <input
+            id={TITLE}
+            value={title}
+            maxLength={300}
+            onChange={event => onChange({ ...content, title: event.target.value })}
+          />
         </label>
         <label>
           Course summary
-          <input value={summary} maxLength={300} onChange={event => onChange({ ...content, summary: event.target.value })} />
+          <input
+            id={SUMMARY}
+            value={summary}
+            maxLength={300}
+            onChange={event => onChange({ ...content, summary: event.target.value })}
+          />
         </label>
         {/* Also at the top of the page, which may be out of sight. */}
         {problem && <p className="problem">Not saved. {problem}</p>}
