@@ -2,9 +2,9 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml"]
+    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml", "!**/*.md"]
   pull_request:
-    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml"]
+    paths: ["api/**", "compose.yaml", ".github/workflows/api.yml", "!**/*.md"]
 
 permissions:
   contents: read

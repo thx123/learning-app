@@ -1,6 +1,6 @@
 # .github/workflows/
 
-Each runs on pull requests and on `main`. All but `private.yml` run only when a change could affect their part.
+Each runs on pull requests and on `main`. All but `private.yml` run only when a change could affect their part, so a change to Markdown files alone only runs `private.yml`.
 
 * `web.yml`: lint, types and unit tests, and one job for each browser.
 * `api.yml`: lint and tests for the API, and a start in Docker.
