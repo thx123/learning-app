@@ -16,7 +16,13 @@ Open [Python Lab](https://thx123.github.io/python-lab/). There is no account, an
 
 ### The whole app, on your computer
 
-You need Git, `make`, [Node 24 or newer](https://nodejs.org/) and [Docker](https://docs.docker.com/get-started/get-docker/). Docker has to be running. You don't need an AI key.
+You need [Git](https://git-scm.com/downloads), [`make`](https://www.gnu.org/software/make/), [Node 24 or newer](https://nodejs.org/) and [Docker](https://docs.docker.com/get-started/get-docker/). Docker has to be running. You don't need an AI key.
+
+To get Git and `make` together:
+
+* **Mac:** run `xcode-select --install`.
+* **Ubuntu or Debian:** run `sudo apt install git make`.
+* **Windows:** install [WSL](https://learn.microsoft.com/windows/wsl/install), then follow the Ubuntu step inside it.
 
 **1. Get the code and start it.** The first start takes longer, because Docker downloads what it needs.
 
