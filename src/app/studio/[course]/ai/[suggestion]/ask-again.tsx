@@ -31,7 +31,7 @@ export function AskAgain({ course, id, round, notes, failed }: Props) {
           onChange={event => setNote(event.target.value)}
         />
       </label>
-      <button type="submit" className="quiet" disabled={pending}>
+      <button type="submit" className={failed ? undefined : "quiet"} disabled={pending}>
         {failed ? "Try again" : "Ask AI to change it"}
       </button>
       <p role="alert">{problem}</p>
