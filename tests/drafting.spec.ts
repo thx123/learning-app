@@ -14,7 +14,7 @@ async function askForLesson(page: Page) {
   await openStudio(page);
   await page.getByLabel("Title of a new course").fill("AI for sales");
   await page.getByRole("button", { name: "Create" }).click();
-  await page.getByRole("link", { name: "Draft a lesson from a source with AI" }).click();
+  await page.getByRole("link", { name: "Draft a lesson with AI" }).click();
   await expect(page.getByText("isn't connected to an AI service")).toBeVisible();
   await page.getByRole("button", { name: "Draft a lesson" }).click();
   await expect(state(page)).toHaveText("AI is about to start");

@@ -16,14 +16,23 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await checkLayout(page, { axe });
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "AI for sales" })).toBeVisible();
-  await expect(page.getByRole("navigation")).toContainText(/Guest [0-9a-f]{8}\. Deleted on \d+ \w+\./);
+  await expect(page.getByRole("navigation")).toContainText(/Demo guest\. Your work is kept until \d+ \w+\./);
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await checkLayout(page, { axe });
 
+  // The page leads to AI first.
+  const nextStep = page.getByRole("region", { name: "Next: let AI draft a lesson" });
+  await nextStep.getByRole("link", { name: "Draft a lesson with AI" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Draft a lesson with AI" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+
   // Change something, publish it, and see it as a learner.
+  const send = page.getByRole("button", { name: "Send for review" });
+  await expect(send).toHaveClass("quiet");
   const title = page.getByLabel("Lesson title");
   await title.fill("Write a first email that is worth reading");
-  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(send).not.toHaveClass("quiet"); // It stands out once there is something to publish.
+  await send.click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
   await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
@@ -102,6 +111,9 @@ test("a guest finishes a lesson, and skips to its reviews instead of waiting", a
   await expect(page.locator("form.exercise")).toHaveCount(2);
 });
 
-test("a link that doesn't exist leads nowhere", async ({ page }) => {
+test("a link that doesn't exist leads to the home page, which offers one that does", async ({ page, browserName }) => {
   expect((await page.goto("/try/nothing/"))?.status()).toBe(404);
+  await checkLayout(page, { axe: browserName !== "firefox" }); // As in courses.spec.ts.
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page.getByRole("link", { name: "Try the studio" })).toHaveAttribute("href", "/try/example/");
 });
