@@ -36,6 +36,8 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
   const [message, setMessage] = useState("");
   const [tooEarly, setTooEarly] = useState(0); // How often it was sent before it was finished.
   const problemList = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const changed = useRef<Element>(null); // The field that was changed last. Safari doesn't focus a clicked choice.
   const [pending, startTransition] = useTransition();
   // The same as the states above, for code that runs after a wait.
   const latest = useRef({ content, stored: content, draft });
@@ -146,6 +148,14 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
   const lesson = content.lessons[index];
   const hasNews = isChanged || saved.unsent; // Something that learners, or the reviewer, don't have yet.
   const canPublish = saved.unsent && saved.problems.length === 0;
+
+  // The bar appears with the first change, and could cover the choice that someone just clicked.
+  useEffect(() => {
+    if (!hasNews || !changed.current || !bar.current) return;
+    const isCovered = changed.current.getBoundingClientRect().bottom > bar.current.getBoundingClientRect().top;
+    if (isCovered) changed.current.scrollIntoView({ block: "nearest" });
+  }, [hasNews]);
+
   // What a demo is about, until the guest has done it.
   const showsNextStep = isGuest && content.lessons.length < 2 && draft.suggestions.length === 0;
 
@@ -174,7 +184,7 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
           </ul>
         </details>
       )}
-      <div className="panes" inert={isSending}>
+      <div className="panes" inert={isSending} onChange={event => (changed.current = event.target as Element)}>
         <div>
           <section className="fields" aria-labelledby="course">
             <h2 id="course">Course</h2>
@@ -289,7 +299,7 @@ export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; 
       </div>
       <History draft={draft} />
       {/* Last on the page, so that nothing moves when the buttons appear. It stays at the bottom of the window. */}
-      <div className="save">
+      <div className="save" ref={bar}>
         <p role="status">
           {message || (isChanged ? "You have changes that aren't saved." : saved.unsent ? "Not published yet." : "")}
         </p>
