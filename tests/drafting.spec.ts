@@ -1,7 +1,7 @@
 // AI drafts a lesson from a source, and an editor decides what goes into the course. The answers
 // are prepared, so nothing goes to an AI service.
 import { expect, test, type Page } from "@playwright/test";
-import { checkLayout, openStudio, runInApi, SAVED } from "./helpers";
+import { checkLayout, openStudio, runInApi, status } from "./helpers";
 
 test.skip(!!process.env.APP_URL, "Would make accounts and courses in a deployed copy");
 
@@ -51,12 +51,12 @@ test("AI drafts a lesson, and the editor keeps what the source supports", async 
   await page.getByRole("checkbox", { name: /^Ask for the line behind each point/ }).uncheck();
 
   await page.getByRole("button", { name: "Add to the course" }).click();
-  await expect(page.getByLabel("Lesson title")).toHaveValue("Prepare for a customer call in ten minutes");
+  await expect(page.getByRole("list", { name: "Lessons from AI" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Edit Prepare for a customer call in ten minutes" }).click();
   const text = page.getByLabel("Lesson text");
   await expect(text).toHaveValue(/## Open with one question\n\nStart the call with the question/);
   await expect(text).not.toHaveValue(/Customers can tell|Ask for the line/);
   await expect(page.getByRole("group", { name: /^Question/ })).toHaveCount(2);
-  await expect(page.getByRole("list", { name: "Lessons from AI" })).toHaveCount(0);
 });
 
 test("the editor asks for a change, and can discard the lesson", async ({ page }) => {
@@ -69,7 +69,7 @@ test("the editor asks for a change, and can discard the lesson", async ({ page }
   runInApi("tests/draft_now.py", new URL(lesson).pathname.split("/").at(-2)!);
   await expect(list).toContainText("Ready for you to check"); // Without a reload.
   await expect(page.getByLabel("Course summary")).toHaveValue("Sell without making things up.");
-  await expect(page.locator(".save").getByRole("status")).toHaveText(SAVED);
+  await expect(status(page)).toHaveText("Saved");
   await page.goto(lesson);
   await page.getByRole("button", { name: "Ask AI to change it" }).click();
   await expect(page.getByText("You asked for: “Make it shorter")).toBeVisible();

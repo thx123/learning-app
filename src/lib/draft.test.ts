@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { emptyLesson, emptyQuestion, isComplete, move, startEditing, takeIds, toContent, type Content } from "./draft";
+import { emptyLesson, emptyQuestion, findChanges, isComplete, move, startEditing, takeIds, toContent, type Content } from "./draft";
 
 const choices = [
   { text: "Yes", why: "It is", correct: true },
@@ -53,4 +53,20 @@ test("the preview only shows questions that can be answered", () => {
   expect(isComplete({ ...question, choices: choices.slice(1) })).toBe(false);
   expect(isComplete({ ...question, choices: [choices[0]!, choices[0]!] })).toBe(false);
   expect(isComplete({ ...question, choices: choices.map(choice => ({ ...choice, correct: false })) })).toBe(false);
+});
+
+test("changes are named, or counted if there are several", () => {
+  const [one] = content.lessons;
+  const lesson = (id: string) => ({ ...one!, id, title: id });
+  const published = { ...content, lessons: [lesson("A"), lesson("B"), lesson("C")] };
+  const change = (part: Partial<Content>) => findChanges(published, { ...published, ...part });
+
+  expect(change({})).toEqual({ marks: new Map(), text: "" });
+  const added = change({ lessons: [...published.lessons, lesson("D")] });
+  expect(added).toEqual({ marks: new Map([["D", "New"]]), text: "You added “D”." });
+  const many = change({ lessons: [{ ...lesson("B"), body: "Else" }, lesson("A"), lesson("D"), lesson("E")] });
+  expect(many.marks).toEqual(new Map([["D", "New"], ["E", "New"], ["B", "Changed"]]));
+  expect(many.text).toBe("You added 2 lessons, changed “B”, removed “C”, and changed the order of the lessons.");
+  expect(change({ title: "Else", summary: "Else" }).text).toBe("You changed the course title and changed the course summary.");
+  expect(change({ lessons: [...published.lessons, { ...lesson("D"), title: "" }] }).text).toBe("You added a lesson.");
 });

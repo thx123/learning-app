@@ -48,7 +48,7 @@ When it says Ready below, open:
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
-4. Choose **Send for review** at the bottom, look at what changed, then **Approve and publish**.
+4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**.
 5. Choose **Try the new lesson** and answer its questions, as a learner would.
 6. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
 
@@ -88,7 +88,7 @@ Anyone can read the lessons of "AI skills for work". With an account you can ans
 
 ## The studio
 
-Editors write courses in the app at `/studio/`, next to a preview that works like the real lesson. Sending a course for review makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have mastered. A question that now asks something else starts again.
+Editors write courses in the app at `/studio/`. Each lesson has a page of its own, next to a preview that works like the real lesson, and the course's page says what learners don't see yet. **Review changes** makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have mastered. A question that now asks something else starts again.
 
 A demo link opens the studio without an account. To use it with one, [create an account](http://localhost:3000/sign-up/), then make it an editor:
 

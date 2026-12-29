@@ -40,6 +40,9 @@ h2 {
   margin: 0 0 0.75rem;
   font-size: 1.3rem;
 }
+header h1:last-child {
+  margin-bottom: 1.5rem;
+}
 header p {
   margin: 0.5rem 0 2rem;
   color: var(--faint);
@@ -219,6 +222,29 @@ form.exercise {
 .card .next {
   margin-top: 1rem;
 }
+.standing .row {
+  margin-top: 1rem;
+}
+.standing .row > * {
+  margin-top: 0;
+  padding-inline: 0.9rem; /* Two fit next to each other on a phone. */
+}
+/* The status is next to the heading, so that nothing below moves when it says something. */
+.standing .heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.standing .status {
+  margin: 0 0 0.75rem;
+}
+.standing .status p {
+  padding: 0;
+}
+.card .lessons + p {
+  margin-top: 1rem;
+}
 /* What the home page offers: side by side where there is room, with the buttons in one line. */
 .choices {
   display: grid;
@@ -346,17 +372,30 @@ article pre {
   z-index: 1;
   justify-content: space-between;
   margin: 0 -1rem; /* As wide as the window, so that the outline of a field behind it doesn't stick out. */
-  padding: 0 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
   background: var(--paper);
 }
-.save:has(button) {
-  padding-block: 0.75rem;
-  border-top: 1px solid var(--line);
+.status {
+  color: var(--faint);
+}
+.save .status {
+  display: contents; /* On a phone, "Try again" goes next to the main button. */
+}
+.save .status p {
+  flex: 1 1 14rem;
+}
+.save > button {
+  margin-left: auto;
+}
+.status[data-problem],
+.problem {
+  color: var(--red);
 }
 html:has(.save) {
   scroll-padding-bottom: 9rem; /* So that the bar never covers the field that someone tabs to. */
 }
-.save p,
+.status p,
 .fields p {
   margin: 0;
 }
@@ -367,6 +406,7 @@ html:has(.save) {
 }
 .panes > * {
   min-width: 0;
+  margin-top: 0;
 }
 @media (min-width: 60rem) {
   .panes {
@@ -454,19 +494,29 @@ html:has(.save) {
 }
 .outline li {
   display: flex;
+  flex-wrap: wrap; /* The buttons go below the name on a phone. */
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.outline .row {
   gap: 0.4rem;
 }
-.outline button {
-  padding: 0.4rem 0.8rem;
+section:has(> .outline) {
+  margin-bottom: 2.5rem;
+}
+.outline ~ .hint {
+  margin-top: 0.75rem;
+}
+.outline .row > * {
+  padding: 0.5rem 0.8rem;
 }
 .outline .name {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
-  text-align: left;
+  font-weight: 600;
   overflow-wrap: anywhere;
-}
-.outline [aria-pressed="true"] {
-  border-color: var(--blue);
 }
 .question {
   width: 100%;
@@ -502,6 +552,9 @@ html:has(.save) {
 .card > summary {
   font-weight: 600;
   cursor: pointer;
+}
+.card > summary + * {
+  margin-top: 1rem;
 }
 .card ul {
   margin-bottom: 0;

@@ -73,9 +73,8 @@ export async function addToCourse(
   id: string,
   keep: Schemas["Keep"],
 ): Promise<Problem | { next: string }> {
-  const reply = await change<Schemas["Added"]>(`${suggestion(course, id)}/add`, keep);
-  if ("problem" in reply) return reply;
-  return { next: `${draftPath(course)}?lesson=${encodeURIComponent(reply.lesson_id)}` };
+  const reply = await refreshAfterwards(change<Schemas["Added"]>(`${suggestion(course, id)}/add`, keep));
+  return "problem" in reply ? reply : { next: draftPath(course) };
 }
 
 export async function askAgain(course: string, id: string, round: number, note: string): Promise<Partial<Problem>> {

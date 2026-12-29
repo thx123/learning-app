@@ -8,11 +8,15 @@ type Props = { lesson: EditedLesson; onChange: (lesson: EditedLesson) => void };
 export function LessonFields({ lesson, onChange }: Props) {
   const { title, summary, body, exercises } = lesson;
   return (
-    <section className="fields" aria-labelledby="lesson">
-      <h2 id="lesson">{title || "New lesson"}</h2>
+    <section className="fields" aria-label="Lesson">
       <label>
         Lesson title
-        <input value={title} maxLength={300} onChange={event => onChange({ ...lesson, title: event.target.value })} />
+        <input
+          value={title}
+          maxLength={300}
+          autoFocus={!title} // A new lesson starts here.
+          onChange={event => onChange({ ...lesson, title: event.target.value })}
+        />
       </label>
       <label>
         Lesson summary
