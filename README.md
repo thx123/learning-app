@@ -33,6 +33,8 @@ npm ci
 make dev
 ```
 
+`npm ci` may print warnings about ESLint and `fsevents`. You can ignore them.
+
 When it says `Ready`, open http://localhost:3000. Leave this terminal open.
 
 **2. Make yourself a demo link.** In a second terminal, in the same folder:
