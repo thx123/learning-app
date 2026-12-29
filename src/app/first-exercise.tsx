@@ -17,7 +17,7 @@ export function FirstExercise({ exercise }: { exercise: Exercise }) {
 
   return (
     <section className="exercise" aria-labelledby="exercise">
-      <h2 id="exercise">{title}</h2>
+      <h3 id="exercise">{title}</h3>
       <pre>
         <code>{code}</code>
       </pre>

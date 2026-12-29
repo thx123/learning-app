@@ -40,19 +40,21 @@ test("a guest can miss an exercise, solve it, go on to the lab, and come back", 
   await expect(page.getByRole("heading", { level: 1, name: "Learning App" })).toBeVisible();
 });
 
-for (const [name, title] of [
-  ["Learn", ""],
-  ["Review", "Review"],
-  ["Practice", "Practice"],
-  ["Test", "Test yourself"],
-] as const) {
-  test(`the ${name} link opens that part of the lab`, async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name, exact: true }).click();
-    await expect(page.locator(`.tabs [data-view="${name.toLowerCase()}"]`)).toHaveAttribute("aria-current", "page");
-    if (title) await expect(page.locator("#view h2").first()).toHaveText(title);
-  });
-}
+test("the home page leads to the lab, where each tab opens", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open Python Lab" }).click();
+  const tabs = page.getByRole("navigation", { name: "Views" });
+  await expect(tabs.getByRole("link", { name: "Learn" })).toHaveAttribute("aria-current", "page");
+  for (const [name, title] of [
+    ["Review", "Review"],
+    ["Practice", "Practice"],
+    ["Test", "Test yourself"],
+  ] as const) {
+    await tabs.getByRole("link", { name }).click();
+    await expect(tabs.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#view h2").first()).toHaveText(title);
+  }
+});
 
 test("/python without the slash still finds the lab's files", async ({ page }) => {
   await page.goto("/python");
@@ -74,6 +76,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`the home page is accessible and fits in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto("/");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole("radio", { name: "[30, 40]", exact: true }).check();
     await page.getByRole("button", { name: "Check" }).click();
     await expect(page.getByRole("status")).toContainText("Right.");

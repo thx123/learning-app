@@ -40,13 +40,9 @@ h2 {
   margin: 0 0 0.75rem;
   font-size: 1.3rem;
 }
-header p,
-footer,
-.views span {
-  color: var(--faint);
-}
 header p {
   margin: 0.5rem 0 2rem;
+  color: var(--faint);
 }
 a {
   color: var(--blue);
@@ -67,6 +63,10 @@ pre {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
+}
+.exercise h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
 }
 .exercise pre {
   margin: 0 0 1.25rem;
@@ -129,27 +129,11 @@ button:disabled {
   cursor: default;
 }
 
-.views {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.views li {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  gap: 0.5rem;
-}
-.views a {
-  font-weight: 600;
-}
 section + section {
   margin-top: 2.5rem;
 }
-footer {
-  margin-top: 2.5rem;
-  font-size: 0.95rem;
+.sample {
+  margin-top: 3rem;
 }
 
 .top {
@@ -234,6 +218,24 @@ form.exercise {
 }
 .card .next {
   margin-top: 1rem;
+}
+/* What the home page offers: side by side where there is room, with the buttons in one line. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+.choices .wide {
+  grid-column: 1 / -1;
+}
+.choices .card {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  margin: 0;
+}
+.choices .card p {
+  margin-bottom: auto;
 }
 .hint {
   margin-top: 2rem;
