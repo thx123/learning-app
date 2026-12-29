@@ -67,6 +67,19 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page).toHaveURL(/\/sign-in\//);
 });
 
+test("the bar with the buttons doesn't cover what someone just clicked", async ({ page }) => {
+  await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
+  await page.getByRole("button", { name: "Start" }).click();
+  const choice = page.getByLabel("Right answer").first();
+  await choice.evaluate(element => scrollBy(0, element.getBoundingClientRect().bottom - innerHeight + 5));
+  const { x, y, width, height } = (await choice.boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2); // Without scrolling first, as click() would.
+  await expect(page.getByRole("button", { name: "Send for review" })).toBeVisible();
+  const bar = (await page.locator(".save").boundingBox())!;
+  const clicked = (await choice.boundingBox())!;
+  expect(clicked.y + clicked.height).toBeLessThanOrEqual(bar.y);
+});
+
 test("a guest finishes a lesson, and skips to its reviews instead of waiting", async ({ page, browserName }) => {
   const axe = browserName !== "firefox"; // As in courses.spec.ts.
   await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
