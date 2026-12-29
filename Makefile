@@ -1,6 +1,6 @@
 # The same commands for the web app (npm), and the API and the worker (uv). `make` lists them.
 .DEFAULT_GOAL := help
-.PHONY: help dev stop clean demo-crash check test types
+.PHONY: help dev stop reset demo-crash check test types
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 14
@@ -15,7 +15,7 @@ dev: node_modules/.package-lock.json ## Start the app, and make a link to try it
 stop: ## Stop everything in Docker, and keep the data
 	docker compose down
 
-clean: ## Delete all courses, answers and workflows, after asking
+reset: ## Delete all courses, answers and workflows, after asking
 	@printf 'This deletes every account, studio course, answer and workflow on this computer. Type yes to go on: '; \
 	read -r answer; \
 	if [ "$$answer" = yes ]; then docker compose down --volumes; else echo 'Nothing was deleted.'; fi
