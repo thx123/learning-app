@@ -16,7 +16,7 @@ export async function SiteNav() {
       {learner?.guest_until ? (
         // Without "Sign out", because a guest could never come back in.
         <span>
-          {learner.email}. Deleted on <Day at={learner.guest_until} />.
+          Demo guest. Your work is kept until <Day at={learner.guest_until} />.
         </span>
       ) : learner ? (
         <form action={signOut}>

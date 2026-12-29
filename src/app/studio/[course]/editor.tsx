@@ -26,7 +26,7 @@ type Draft = components["schemas"]["DraftOut"];
 
 const AUTOSAVE = 1_500; // milliseconds
 
-export function Editor({ draft, open }: { draft: Draft; open?: string }) {
+export function Editor({ draft, open, isGuest }: { draft: Draft; open?: string; isGuest: boolean }) {
   const router = useRouter();
   const [content, setContent] = useState(() => startEditing(draft.content));
   const [saved, setSaved] = useState(draft); // What the API last said.
@@ -134,6 +134,9 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
 
   const index = content.lessons.findIndex(lesson => lesson.key === chosen);
   const lesson = content.lessons[index];
+  const canPublish = saved.unsent && saved.problems.length === 0;
+  // What a demo is about, until the guest has done it.
+  const showsNextStep = isGuest && content.lessons.length < 2 && draft.suggestions.length === 0;
 
   return (
     <main>
@@ -145,11 +148,20 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
         <button type="button" onClick={onSave} disabled={pending || !isChanged}>
           Save
         </button>
-        <button type="button" className="quiet" onClick={onSend} disabled={pending}>
+        <button type="button" className={canPublish ? undefined : "quiet"} onClick={onSend} disabled={pending}>
           Send for review
         </button>
         <p role="status">{message || (isChanged ? "You have changes that aren't saved." : "")}</p>
       </div>
+      {showsNextStep && (
+        <section className="card" aria-labelledby="next-step">
+          <h2 id="next-step">Next: let AI draft a lesson</h2>
+          <p>An expert&apos;s notes are ready for it. You check what it writes before it goes into the course.</p>
+          <Link className="next" href={aiPath(draft.id)}>
+            Draft a lesson with AI
+          </Link>
+        </section>
+      )}
       {saved.problems.length > 0 && (
         <details className="card" open>
           <summary>Before it can be reviewed: {saved.problems.length}</summary>
@@ -231,23 +243,25 @@ export function Editor({ draft, open }: { draft: Draft; open?: string }) {
                 );
               })}
             </ol>
-            <button
-              type="button"
-              className="quiet"
-              disabled={content.lessons.length >= 30}
-              onClick={() => {
-                const added = emptyLesson();
-                editLessons([...content.lessons, added]);
-                setChosen(added.key);
-              }}
-            >
-              Add a lesson
-            </button>
-            {content.lessons.length < 30 && (
-              <p>
-                <Link href={aiPath(draft.id)}>Draft a lesson from a source with AI</Link>
-              </p>
-            )}
+            <div className="row">
+              <button
+                type="button"
+                className="quiet"
+                disabled={content.lessons.length >= 30}
+                onClick={() => {
+                  const added = emptyLesson();
+                  editLessons([...content.lessons, added]);
+                  setChosen(added.key);
+                }}
+              >
+                Add a lesson
+              </button>
+              {content.lessons.length < 30 && !showsNextStep && (
+                <Link className="next quiet" href={aiPath(draft.id)}>
+                  Draft a lesson with AI
+                </Link>
+              )}
+            </div>
             {/* From the page and not from the last save, so that a refresh shows how far AI is. */}
             {draft.suggestions.some(({ state }) => isWorking(state)) && <Refresher />}
             {draft.suggestions.length > 0 && (

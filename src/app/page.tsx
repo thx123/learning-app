@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { labLink } from "../lib/exercise";
 import { firstExercise, labSize } from "../lib/lab";
 import { COURSE, COURSES } from "../lib/paths";
@@ -11,13 +12,32 @@ const views = [
   { view: "test", name: "Test", text: "Mixed questions, with a score for each topic." },
 ];
 
-export default function Home() {
+// Whoever has a demo link can come in, so it only shows here if DEMO_LINK says so, as `make dev` does.
+function Demo({ link }: { link: string }) {
+  return (
+    <section className="card" aria-labelledby="demo">
+      <h2 id="demo">Try the course studio</h2>
+      <p>
+        Turn an expert&apos;s notes into a lesson with AI, check where each sentence comes from, and publish it. Then
+        take it as a learner. There is no account to create.
+      </p>
+      <Link className="next" href={link} prefetch={false}>
+        Try the studio
+      </Link>
+    </section>
+  );
+}
+
+export default async function Home() {
+  await connection(); // Reads DEMO_LINK on each visit, and not when the app is built.
+  const demo = process.env.DEMO_LINK;
   return (
     <main>
       <header>
         <h1>Learning App</h1>
         <p>Practice Python, and learn how to use AI at work.</p>
       </header>
+      {demo && <Demo link={new URL(demo).pathname} />}
       <FirstExercise exercise={firstExercise()} />
       <section aria-labelledby="lab">
         <h2 id="lab">Python Lab</h2>

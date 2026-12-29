@@ -41,11 +41,11 @@ When it says Ready below, open:
   See the workflows   http://localhost:8080 (Temporal)
 ```
 
-**2. Open the first link, and press Start.** There is no account to create.
+**2. Open the first link, and press Start.** There is no account to create. **Try the studio** on the home page, http://localhost:3000, leads there too.
 
 **3. Turn an expert's notes into a lesson.** You are now in a sample course, "AI for sales".
 
-1. Choose **Draft a lesson from a source with AI**, then **Draft a lesson**. The notes are already filled in.
+1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
 4. Choose **Send for review**, look at what changed, then **Approve and publish**.
@@ -123,7 +123,7 @@ docker compose exec api python -m learning_api.demo stop "Harbor Lane"
 
 Each guest also has a clock of their own. **Skip to the next review** moves it ahead, so that they see how questions come back without waiting for days. It changes only when their questions are due, not when their space is deleted.
 
-The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. `compose.yaml` itself is for development, and isn't safe on the internet.
+The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. With a link in `DEMO_LINK`, the web app also offers it to everyone on the home page, as `make dev` does. `compose.yaml` itself is for development, and isn't safe on the internet.
 
 ## How it fits together
 

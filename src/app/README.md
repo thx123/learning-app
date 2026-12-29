@@ -1,7 +1,7 @@
 # src/app/
 
 * `layout.tsx`: the HTML around every page.
-* `page.tsx`: the home page. It is drawn on the server.
+* `page.tsx`: the home page. It is drawn on the server, and offers the demo link in `DEMO_LINK` if there is one.
 * `first-exercise.tsx`: the exercise on the home page. It runs in the browser.
 * `inline-code.tsx`: draws text between backticks as code.
 * `courses/`: a course's lessons and what to do next, a lesson with its exercises, and the review. `quiz.tsx` and `skip.tsx`, the button that takes a demo guest to the next review, run in the browser.
@@ -13,4 +13,5 @@
 * `sign-in/`, `sign-up/`: both use `account-form.tsx`.
 * `actions.ts`: what forms ask the web server to do: sign in or out, and check an answer.
 * `error.tsx`: shown when a page can't load, such as when the API is down.
+* `not-found.tsx`: shown for an address that leads nowhere.
 * `globals.css`: all styles, in the same colors as Python Lab.
