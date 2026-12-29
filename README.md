@@ -2,14 +2,79 @@
 
 Practice Python, and learn how to use AI at work.
 
-* **Python Lab** runs Python in your browser and brings each idea back before you forget it. There is nothing to install and no account to create. Progress is saved only in your browser.
-* **AI skills for work** has six short lessons on when to use AI, how to tell it what you need, and how to catch its mistakes. Anyone can read them. With an account you can answer the exercises. The app then brings each question back after 1, 3, 7 and 21 days, shows how much of each lesson you have mastered, and says what to do next.
+* **Python Lab** runs Python in your browser and brings each idea back before you forget it.
+* **AI skills for work** is a course of six short lessons on when to use AI, how to tell it what you need, and how to catch its mistakes.
+* **The studio** is where editors write courses. AI can draft a lesson from an expert's notes, and every sentence shows its source.
+
+This is a prototype. The full app isn't hosted anywhere yet, so you run it on your own computer.
+
+## Try it
+
+### In your browser, with nothing to install
+
+Open [Python Lab](https://thx123.github.io/python-lab/). There is no account, and your progress stays in your browser.
+
+### The whole app, on your computer
+
+You need Git, `make`, [Node 24 or newer](https://nodejs.org/) and [Docker](https://docs.docker.com/get-started/get-docker/). Docker has to be running. You don't need an AI key.
+
+**1. Get the code and start it.** The first start takes longer, because Docker downloads what it needs.
+
+```bash
+git clone https://github.com/thx123/learning-app
+cd learning-app
+npm ci
+make dev
+```
+
+When it says `Ready`, open http://localhost:3000. Leave this terminal open.
+
+**2. Make yourself a demo link.** In a second terminal, in the same folder:
+
+```bash
+docker compose exec api python -m learning_api.demo add "My demo"
+```
+
+It prints a link that starts with `http://localhost:3000/try/`. Open it and press **Start**. There is no account to create. The link is shown only once, so if you lose it, make another with a different name.
+
+**3. Turn an expert's notes into a lesson.** You are now in a sample course, "AI for sales".
+
+1. Choose **Draft a lesson from a source with AI**, then **Draft a lesson**. The notes are already filled in.
+2. See what the checks found, and choose what to keep. Then choose **Add to the course**.
+3. Choose **Send for review**, look at what changed, then **Approve and publish**.
+4. Choose **See the course**, open the new lesson and answer a question, as a learner would.
+
+What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
+
+**4. Look around.**
+
+| Open | To see |
+|---|---|
+| http://localhost:3000/courses/ | The courses, including "AI skills for work" |
+| http://localhost:3000/python/ | Python Lab |
+| http://localhost:8080 | The workflows behind the app, in Temporal |
+| http://localhost:8000/docs | The API |
+
+**To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `Cannot connect to the Docker daemon` | Start Docker, then run `make dev` again |
+| `port is already allocated` | Another program uses port 5433, 7233, 8000 or 8080. Stop it, then run `make dev` again |
+| The app opens on another port than 3000 | Something else uses 3000. Stop it and run `make dev` again, because demo links point to 3000 |
+| `There is already a link with this name` | Use another name in step 2 |
+
+## The courses
+
+Anyone can read the lessons of "AI skills for work". With an account you can answer the exercises. The app then brings each question back after 1, 3, 7 and 21 days, shows how much of each lesson you have mastered, and says what to do next.
 
 ## The studio
 
 Editors write courses in the app at `/studio/`, next to a preview that works like the real lesson. Sending a course for review makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have mastered. A question that now asks something else starts again.
 
-Create an account in the app, then make it an editor:
+A demo link opens the studio without an account. To use it with one, [create an account](http://localhost:3000/sign-up/), then make it an editor:
 
 ```bash
 docker compose exec api python -m learning_api.editors add you@example.com
@@ -80,46 +145,6 @@ How it copes with years:
 
 For reminders alone, a table and a scheduled job would do. A workflow earns its place when each learner has several waits, retries and branches, and you want to see exactly what happened.
 
-## Run it
-
-Needs Node 24 or newer, [uv](https://docs.astral.sh/uv/) and Docker.
-
-```bash
-make setup
-make dev      # the app at http://localhost:3000, its API at http://localhost:8000/docs, and Temporal at http://localhost:8080
-make demo     # under a minute, after the first download
-```
-
-For Python Lab alone, `npm ci` and `npm run dev` are enough. `make stop` stops everything in Docker and keeps the data.
-
-To try a workflow without the web page while `make dev` runs:
-
-```bash
-docker compose exec worker learner review ada slice-stop            # or --missed
-docker compose exec worker learner status ada
-docker compose exec worker learner leave ada
-```
-
-### On another computer
-
-Git has the code, but not what you made while using the app. A new computer starts with an empty database, so accounts, editors, studio courses and demo links have to be made again. The files `.env` and `.env.drafter` aren't in Git either.
-
-```bash
-git clone https://github.com/thx123/learning-app
-cd learning-app
-make setup
-make dev
-```
-
-Then create an account at http://localhost:3000/sign-up/, and in a second terminal make it an editor and make a demo link:
-
-```bash
-docker compose exec api python -m learning_api.editors add you@example.com
-docker compose exec api python -m learning_api.demo add "Harbor Lane"
-```
-
-A demo to show someone: open the link in a private window, press Start, have AI draft the example lesson, choose what to keep, publish it, and answer a question as a learner.
-
 ## Where it stands
 
 As of 28 December 2026, all of this works on one computer. Nothing is hosted.
@@ -146,7 +171,30 @@ What's next, in this order:
 
 Left out on purpose, to keep the prototype small: video, payments, a marketplace, sign-up for authors, a desktop app, and running Python in studio lessons.
 
-## Check it
+## Work on it
+
+To change the code or run the tests, you also need [uv](https://docs.astral.sh/uv/).
+
+```bash
+make setup    # installs everything, and checks each commit for private details
+make dev      # starts the app
+make demo     # shows a workflow surviving the loss of its containers
+make          # lists the other commands
+```
+
+For Python Lab alone, `npm ci` and `npm run dev` are enough.
+
+A new computer starts with an empty database, so accounts, editors, studio courses and demo links have to be made again. The files `.env` and `.env.drafter` aren't in Git either.
+
+To try a workflow without the web page while `make dev` runs:
+
+```bash
+docker compose exec worker learner review ada slice-stop            # or --missed
+docker compose exec worker learner status ada
+docker compose exec worker learner leave ada
+```
+
+### Check it
 
 ```bash
 make check                           # lint, types and a search for private details
