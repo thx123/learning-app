@@ -20,18 +20,19 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await checkLayout(page, { axe });
 
-  // The page leads to AI first.
-  const nextStep = page.getByRole("region", { name: "Next: let AI draft a lesson" });
+  // Nothing has changed yet, so the page only offers AI.
+  const nextStep = page.getByRole("region", { name: "Let AI draft a lesson" });
+  const send = page.getByRole("button", { name: "Send for review" });
+  await expect(send).toHaveCount(0);
   await nextStep.getByRole("link", { name: "Draft a lesson with AI" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Draft a lesson with AI" })).toBeVisible();
   await page.getByRole("link", { name: "Back to AI for sales" }).click();
 
   // Change something, publish it, and see it as a learner.
-  const send = page.getByRole("button", { name: "Send for review" });
-  await expect(send).toHaveClass("quiet");
   const title = page.getByLabel("Lesson title");
   await title.fill("Write a first email that is worth reading");
-  await expect(send).not.toHaveClass("quiet"); // It stands out once there is something to publish.
+  await expect(send).toBeInViewport(); // Without scrolling, and before AI has drafted anything.
+  await expect(send).not.toHaveClass("quiet");
   await send.click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
   await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
