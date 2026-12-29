@@ -132,6 +132,32 @@
         ]
       }
     },
+    "/courses": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "List Courses",
+        "description": "The courses from files first, then the ones written in the app.",
+        "operationId": "list_courses_courses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CourseLink"
+                  },
+                  "type": "array",
+                  "title": "Response List Courses Courses Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/courses/{course_id}": {
       "get": {
         "tags": [
@@ -340,6 +366,415 @@
         }
       }
     },
+    "/studio/courses": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "List Drafts",
+        "description": "The ones that wait for a review first, then the latest changes.",
+        "operationId": "list_drafts_studio_courses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftLink"
+                  },
+                  "type": "array",
+                  "title": "Response List Drafts Studio Courses Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Create Course",
+        "operationId": "create_course_studio_courses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/studio/courses/{course_id}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Read Draft",
+        "operationId": "read_draft_studio_courses__course_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Save Draft",
+        "operationId": "save_draft_studio_courses__course_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Save"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/versions": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Send For Review",
+        "operationId": "send_for_review_studio_courses__course_id__versions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Send"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/versions/{number}": {
+      "get": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Read Version",
+        "operationId": "read_version_studio_courses__course_id__versions__number__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/versions/{number}/decision": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Decide",
+        "description": "Approving publishes exactly this version. Returning it tells the author what to change.",
+        "operationId": "decide_studio_courses__course_id__versions__number__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/studio/courses/{course_id}/take-down": {
+      "post": {
+        "tags": [
+          "studio"
+        ],
+        "summary": "Take Down",
+        "description": "Hides a course from learners at once. Approving another version shows it again.",
+        "operationId": "take_down_studio_courses__course_id__take_down_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -388,6 +823,91 @@
           "learner"
         ],
         "title": "Answer"
+      },
+      "Choice": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Why"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "why",
+          "correct"
+        ],
+        "title": "Choice"
+      },
+      "Content": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Summary"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonDraft"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Lessons"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "lessons"
+        ],
+        "title": "Content",
+        "description": "The same shape as a CourseFile, but parts of it may still be missing."
+      },
+      "CourseLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "lessons"
+        ],
+        "title": "CourseLink"
       },
       "CourseOut": {
         "properties": {
@@ -460,6 +980,137 @@
         ],
         "title": "Credentials"
       },
+      "Decision": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "title": "Decision"
+      },
+      "Difference": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same",
+              "added",
+              "removed"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Difference"
+      },
+      "DraftLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lessons": {
+            "type": "integer",
+            "title": "Lessons"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "lessons",
+          "updated_at",
+          "waiting",
+          "published"
+        ],
+        "title": "DraftLink"
+      },
+      "DraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionLink"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "content",
+          "problems",
+          "versions",
+          "published"
+        ],
+        "title": "DraftOut"
+      },
       "ExerciseOut": {
         "properties": {
           "id": {
@@ -504,6 +1155,79 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LessonChange": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "changed",
+              "same",
+              "removed"
+            ],
+            "title": "Kind"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "kind",
+          "lines"
+        ],
+        "title": "LessonChange"
+      },
+      "LessonDraft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Summary"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Body"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "body",
+          "exercises"
+        ],
+        "title": "LessonDraft"
       },
       "LessonLink": {
         "properties": {
@@ -612,13 +1336,33 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "editor": {
+            "type": "boolean",
+            "title": "Editor"
           }
         },
         "type": "object",
         "required": [
-          "email"
+          "email",
+          "editor"
         ],
         "title": "Me"
+      },
+      "NewCourse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NewCourse"
       },
       "NextLesson": {
         "properties": {
@@ -677,6 +1421,35 @@
           "exercises"
         ],
         "title": "NextReview"
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Prompt"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Choices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prompt",
+          "choices"
+        ],
+        "title": "Question"
       },
       "Result": {
         "properties": {
@@ -764,6 +1537,36 @@
         ],
         "title": "ReviewOut"
       },
+      "Save": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "content"
+        ],
+        "title": "Save"
+      },
+      "Send": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "Send"
+      },
       "Token": {
         "properties": {
           "token": {
@@ -822,6 +1625,150 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionLink": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "returned",
+              "replaced"
+            ],
+            "title": "State"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "state",
+          "sent_at",
+          "note"
+        ],
+        "title": "VersionLink"
+      },
+      "VersionOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "returned",
+              "replaced"
+            ],
+            "title": "State"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id"
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          },
+          "sent_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent By"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "compared_with": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compared With"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LessonChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "restarts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restarts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "state",
+          "sent_at",
+          "note",
+          "course_id",
+          "content",
+          "sent_by",
+          "decided_by",
+          "decided_at",
+          "compared_with",
+          "changes",
+          "restarts"
+        ],
+        "title": "VersionOut"
       }
     },
     "securitySchemes": {

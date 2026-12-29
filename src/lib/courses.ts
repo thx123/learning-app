@@ -13,6 +13,8 @@ async function read<T>(path: string): Promise<T> {
   }
 }
 
+export const readCourses = () => read<Schemas["CourseLink"][]>("/courses");
+
 // cache() lets a page and its title share one request.
 export const readCourse = cache((course: string) =>
   read<Schemas["CourseOut"]>(`/courses/${encodeURIComponent(course)}`),

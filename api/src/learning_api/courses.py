@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
@@ -55,6 +55,13 @@ class CourseOut(BaseModel):
     summary: str
     lessons: list[LessonSummary]
     next: NextReview | NextLesson | NextRest | None  # None for a guest
+
+
+class CourseLink(BaseModel):
+    id: str
+    title: str
+    summary: str
+    lessons: int
 
 
 class ExerciseOut(BaseModel):
@@ -150,6 +157,22 @@ def lessons_of(db: Db, course_id: str) -> tuple[Course, list[Lesson]]:
         .options(selectinload(Lesson.exercises))
     )
     return course, list(lessons)
+
+
+@router.get("/courses")
+def list_courses(db: Db) -> list[CourseLink]:
+    """The courses from files first, then the ones written in the app."""
+    found = db.execute(
+        select(Course.id, Course.title, Course.summary, func.count(Lesson.id))
+        .join(Lesson, and_(Lesson.course_id == Course.id, Lesson.active))
+        .where(Course.active)
+        .group_by(Course.id)
+        .order_by(Course.from_files.desc(), Course.title, Course.id)
+    )
+    return [
+        CourseLink(id=id, title=title, summary=summary, lessons=lessons)
+        for id, title, summary, lessons in found
+    ]
 
 
 @router.get("/courses/{course_id}")

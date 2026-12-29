@@ -5,6 +5,16 @@ Practice Python, and learn how to use AI at work.
 * **Python Lab** runs Python in your browser and brings each idea back before you forget it. There is nothing to install and no account to create. Progress is saved only in your browser.
 * **AI skills for work** has six short lessons on when to use AI, how to tell it what you need, and how to catch its mistakes. Anyone can read them. With an account you can answer the exercises. The app then brings each question back after 1, 3, 7 and 21 days, shows how much of each lesson you have mastered, and says what to do next.
 
+## The studio
+
+Editors write courses in the app at `/studio/`, next to a preview that works like the real lesson. Sending a course for review makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have mastered. A question that now asks something else starts again.
+
+Create an account in the app, then make it an editor:
+
+```bash
+docker compose exec api python -m learning_api.editors add you@example.com
+```
+
 ## How it fits together
 
 ```

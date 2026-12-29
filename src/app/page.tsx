@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { labLink } from "../lib/exercise";
 import { firstExercise, labSize } from "../lib/lab";
-import { COURSE } from "../lib/paths";
+import { COURSE, COURSES } from "../lib/paths";
 import { FirstExercise } from "./first-exercise";
 
 const views = [
@@ -38,6 +38,11 @@ export default function Home() {
         <Link className="next" href={COURSE} prefetch={false}>
           See the lessons
         </Link>
+        <p>
+          <Link href={COURSES} prefetch={false}>
+            All courses
+          </Link>
+        </p>
       </section>
       <footer>Your progress in Python Lab is saved only in this browser.</footer>
     </main>

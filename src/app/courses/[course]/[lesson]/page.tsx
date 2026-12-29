@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { findLearner } from "../../../../lib/api";
 import { readLesson } from "../../../../lib/courses";
 import { lessonPath, signInPath } from "../../../../lib/paths";
+import { LessonBody } from "../../lesson-body";
 import { Quiz } from "../../quiz";
 
 type Props = PageProps<"/courses/[course]/[lesson]">;
@@ -28,9 +27,7 @@ export default async function LessonPage(props: Props) {
         <Link href={`/courses/${course.id}/`}>{course.title}</Link>
       </p>
       <h1>{lesson.title}</h1>
-      <article>
-        <Markdown remarkPlugins={[remarkGfm]}>{lesson.body}</Markdown>
-      </article>
+      <LessonBody text={lesson.body} />
       <section aria-labelledby="exercises">
         <h2 id="exercises">Try it</h2>
         {!learner && (

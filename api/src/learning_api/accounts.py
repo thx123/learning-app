@@ -40,6 +40,7 @@ class Token(BaseModel):
 
 class Me(BaseModel):
     email: str
+    editor: bool
 
 
 def fingerprint(token: str) -> bytes:
@@ -84,6 +85,15 @@ def require_learner(visitor: Visitor) -> User:
 Learner = Annotated[User, Depends(require_learner)]
 
 
+def require_editor(learner: Learner) -> User:
+    if not learner.editor:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only editors can do this.")
+    return learner
+
+
+Editor = Annotated[User, Depends(require_editor)]
+
+
 @router.post("/sign-up", status_code=status.HTTP_201_CREATED)
 def sign_up(credentials: Credentials, db: Db) -> Token:
     user = User(email=credentials.email, password_hash=hasher.hash(credentials.password))
@@ -118,4 +128,4 @@ def sign_out(db: Db, bearer: Bearer) -> None:
 
 @router.get("/me")
 def me(learner: Learner) -> Me:
-    return Me(email=learner.email)
+    return Me(email=learner.email, editor=learner.editor)

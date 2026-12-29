@@ -1,5 +1,15 @@
 export const COURSE = "/courses/ai-at-work/";
 
+export const COURSES = "/courses/";
+
+export const STUDIO = "/studio/";
+
+export const coursePath = (course: string) => `/courses/${course}/`;
+
+export const draftPath = (course: string) => `/studio/${course}/`;
+
+export const versionPath = (course: string, version: number) => `/studio/${course}/${version}/`;
+
 export const lessonPath = (course: string, lesson: string) => `/courses/${course}/${lesson}/`;
 
 export const reviewPath = (course: string) => `/courses/${course}/review/`;

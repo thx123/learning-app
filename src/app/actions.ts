@@ -62,8 +62,8 @@ export async function answer(
     if (error instanceof ApiError && error.status === 403) {
       return { problem: "Someone else is signed in now. Reload the page before you answer." };
     }
-    if (error instanceof ApiError && error.status === 409) {
-      return { problem: "This exercise has changed. Reload the page, then answer again." };
+    if (error instanceof ApiError && [404, 409].includes(error.status)) {
+      return { problem: "This exercise has changed or was removed. Reload the page." };
     }
     return { problem: "Your answer may not have been saved. Try again in a moment." };
   }

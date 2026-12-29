@@ -37,7 +37,7 @@ def tables(alembic_config: Config) -> None:
 @pytest.fixture
 def db(tables: None) -> Iterator[Session]:
     with Session(engine) as session:
-        session.execute(text("TRUNCATE users, courses CASCADE"))
+        session.execute(text("TRUNCATE users, courses, drafts CASCADE"))
         session.commit()
         save_courses(session, read_courses())
         yield session
