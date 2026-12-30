@@ -280,7 +280,7 @@ def test_nobody_signs_in_as_a_guest(client: TestClient, code: str) -> None:
     assert reply.status_code == 422
 
 
-RIGHT = ("Check it, and cut it if you can't confirm it", "Who looks after onboarding on your team?")
+RIGHT = ("The one with regular releases and answered bug reports", "Write the six lines yourself")
 
 
 def answer_all(guest: TestClient, course: str, right: bool = True) -> None:

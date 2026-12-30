@@ -15,7 +15,7 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await page.goto(link);
   await checkLayout(page, { axe });
   await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "AI for sales" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Open source at work" })).toBeVisible();
   await expect(page.getByRole("navigation")).toContainText(/Demo guest\. Your work is kept until \d+ \w+\./);
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await checkLayout(page, { axe });
@@ -33,14 +33,14 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await page.setViewportSize(size.width < 500 ? { width: 390, height: 844 } : size); // A whole phone screen.
   await expect(page.getByRole("button", { name: "Draft a lesson" })).toBeInViewport({ ratio: 1 }); // Without scrolling.
   await page.setViewportSize(size);
-  await page.getByRole("link", { name: "Back to AI for sales" }).click();
+  await page.getByRole("link", { name: "Back to Open source at work" }).click();
 
   // Change something, publish it, and see it as a learner.
-  await page.getByRole("link", { name: "Edit Write a first email that gets a reply" }).click();
-  await page.getByLabel("Lesson title").fill("Write a first email that is worth reading");
+  await page.getByRole("link", { name: "Edit Choose a package that will last" }).click();
+  await page.getByLabel("Lesson title").fill("Choose a package that you can rely on");
   await page.getByRole("button", { name: "Done" }).click();
   await expect(standing(page)).toContainText(
-    "You changed “Write a first email that is worth reading”. Learners still see version 1.",
+    "You changed “Choose a package that you can rely on”. Learners still see version 1.",
   );
   await expect(review).toBeInViewport(); // Without scrolling, and before AI has drafted anything.
   await expect(review).not.toHaveClass("quiet");
@@ -50,22 +50,22 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
   await page.getByRole("link", { name: "Try the changed lesson" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Write a first email that is worth reading" })).toBeVisible();
-  await page.getByLabel("Check it, and cut it if you can't confirm it").check();
+  await expect(page.getByRole("heading", { level: 1, name: "Choose a package that you can rely on" })).toBeVisible();
+  await page.getByLabel("The one with regular releases and answered bug reports").check();
   await page.getByRole("button", { name: "Check" }).first().click();
-  await expect(page.getByText("You sign the email, so every fact in it is yours.")).toBeVisible();
+  await expect(page.getByText("When you hit a problem, someone is there to fix it.")).toBeVisible();
   const lesson = page.url();
 
   // The link leads back, and doesn't take another place.
   await page.goto(link);
   await page.getByRole("link", { name: "Go on where you were" }).click();
-  await expect(page.getByRole("link", { name: "AI for sales" })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Open source at work" })).toHaveCount(1);
 
   const stranger = await browser.newPage();
   expect((await stranger.goto(lesson))?.status()).toBe(404);
   await stranger.goto(link);
   await stranger.getByRole("button", { name: "Start" }).click();
-  await expect(stranger.getByRole("link", { name: "Edit Write a first email that gets a reply" })).toBeVisible();
+  await expect(stranger.getByRole("link", { name: "Edit Choose a package that will last" })).toBeVisible();
   await stranger.close();
 
   // Both places are taken.
@@ -88,7 +88,7 @@ test("a guest adds a lesson from AI, and the course's page says what to do next"
   runInApi("tests/draft_now.py", new URL(page.url()).pathname.split("/").at(-2)!);
   await page.getByRole("button", { name: "Add to the course" }).click();
 
-  const title = "Prepare for a customer call in ten minutes";
+  const title = "Check the license before you use a package";
   await expect(standing(page)).toContainText(`You added “${title}”. Learners still see version 1.`);
   await expect(page.getByRole("button", { name: "Review changes" })).toBeInViewport();
   const lessons = page.locator(".outline > li");
@@ -102,7 +102,7 @@ test("a guest adds a lesson from AI, and the course's page says what to do next"
 test("the bar with the button doesn't cover the field that someone tabs to", async ({ page }) => {
   await page.goto(makeLink(`Harbor Lane ${randomUUID()}`));
   await page.getByRole("button", { name: "Start" }).click();
-  await page.getByRole("link", { name: "Edit Write a first email" }).click();
+  await page.getByRole("link", { name: "Edit Choose a package" }).click();
   const field = page.getByLabel("Why it is right or wrong").first();
   await field.evaluate(element => scrollBy(0, element.getBoundingClientRect().top - innerHeight - 5)); // Just below the window.
   await page.getByLabel("Choice", { exact: true }).first().evaluate(element => element.focus({ preventScroll: true }));
@@ -124,7 +124,7 @@ test("a guest finishes a lesson, and skips to its reviews instead of waiting", a
   await expect(skip).toHaveCount(0);
   await lesson.getByRole("link").click();
 
-  const answers = ["Check it, and cut it if you can't confirm it", "Who looks after onboarding on your team?"];
+  const answers = ["The one with regular releases and answered bug reports", "Write the six lines yourself"];
   async function solve(texts: string[]) {
     for (const text of texts) {
       const exercise = page.locator("form.exercise").filter({ has: page.getByLabel(text) });
@@ -134,12 +134,12 @@ test("a guest finishes a lesson, and skips to its reviews instead of waiting", a
     }
   }
   await solve(answers.slice(0, 1));
-  await page.getByRole("link", { name: "AI for sales" }).click();
+  await page.getByRole("link", { name: "Open source at work" }).click();
   await expect(lesson).toContainText("1 of 2 solved");
   await expect(skip).toBeVisible(); // Even before the lesson is finished.
   await lesson.getByRole("link").click();
   await solve(answers.slice(1));
-  await page.getByRole("link", { name: "AI for sales" }).click();
+  await page.getByRole("link", { name: "Open source at work" }).click();
   await expect(lesson).toContainText("Done, 33% mastered");
   await expect(page.getByText("The next review is in 16 hours.")).toBeVisible();
   await checkLayout(page, { axe });

@@ -39,7 +39,7 @@ from .models import (
 from .studio import Content, Decision, Send, decide, new_id, send_for_review, set_ids
 
 STAY = timedelta(days=7)
-FIRST_COURSE = Path(__file__).parent / "samples" / "course" / "ai-for-sales.json"
+FIRST_COURSE = Path(__file__).parent / "samples" / "course" / "open-source-at-work.json"
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 

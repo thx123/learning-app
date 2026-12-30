@@ -192,13 +192,13 @@ def test_the_example_goes_through_every_step(editor: TestClient, db: Session) ->
         "Checked it against the source: 1 problem.",
     ]
     assert ready["steps"][1]["found"][1] == {
-        "text": "Teams that prepare this way win 30% more deals.",
+        "text": "Teams that check first ship 40% faster.",
         "reason": "The source doesn't contain this passage.",
     }
     sentences = [s for b in ready["lesson"]["blocks"] for s in b["sentences"]]
     assert [s["number"] for s in sentences if s["flag"]] == [8]
     assert editor.get(path).json()["suggestions"] == [
-        {"id": id, "title": "Prepare for a customer call in ten minutes", "state": "ready"}
+        {"id": id, "title": "Check the license before you use a package", "state": "ready"}
     ]
 
     keep = {"round": 1, "sentences": list(range(8)), "questions": [0, 1]}
@@ -206,7 +206,7 @@ def test_the_example_goes_through_every_step(editor: TestClient, db: Session) ->
     course = editor.get(path).json()
     (lesson,) = course["content"]["lessons"]
     assert lesson["id"] == lesson_id
-    assert "Customers can tell" not in lesson["body"]
+    assert "Most authors" not in lesson["body"]
     assert len(lesson["exercises"]) == 2
     assert course["problems"] == ["The course needs a summary."]
     assert (course["revision"], course["suggestions"]) == (2, [])
@@ -226,6 +226,18 @@ def test_the_prepared_answers_fit_their_source() -> None:
                 flags = {(f.kind, f.number) for f in find_flags(lesson, sample.source)}
                 # Only the first try has mistakes that need no judgment to find.
                 assert flags == ({("sentence", 2), ("question", 0)} if step[:3] == "1.1" else set())
+
+
+def test_an_example_that_is_gone_breaks_no_page(editor: TestClient, db: Session) -> None:
+    path, id = start(editor)
+    draft(UUID(id))
+    _, waiting = start(editor)
+    db.execute(update(Suggestion).values(sample="gone"))
+    db.commit()
+    old = editor.get(f"{path}/suggestions/{id}").json()
+    assert (old["state"], old["can_ask"], old["notes"]) == ("ready", False, [])
+    with pytest.raises(ai.Stopped, match="example"):
+        Drafter(engine).write(UUID(waiting), 1, 1)
 
 
 def test_a_change_makes_another_round(editor: TestClient) -> None:

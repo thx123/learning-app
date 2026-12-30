@@ -15,7 +15,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from .ai import ask, find_reply
+from .ai import Stopped, ask, find_reply
 from .models import Suggestion
 from .samples import find_sample
 from .studio import Choice, LessonDraft, Question, storable
@@ -288,7 +288,10 @@ class Drafter:
         if reply := find_reply(db, suggestion.id, step):
             return shape.model_validate(reply)
         if suggestion.sample:
-            return shape.model_validate(find_sample(suggestion.sample).answers[step])
+            sample = find_sample(suggestion.sample)
+            if sample is None:
+                raise Stopped("example")
+            return shape.model_validate(sample.answers[step])
         rules = WRITE if shape is Written else CHECK
         # Nothing stays locked or open while the AI thinks.
         id = suggestion.id
