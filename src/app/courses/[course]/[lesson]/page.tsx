@@ -4,7 +4,7 @@ import { findLearner } from "../../../../lib/api";
 import { readLesson } from "../../../../lib/courses";
 import { lessonPath, signInPath } from "../../../../lib/paths";
 import { LessonBody } from "../../lesson-body";
-import { Quiz } from "../../quiz";
+import { Questions } from "../../questions";
 
 type Props = PageProps<"/courses/[course]/[lesson]">;
 
@@ -35,19 +35,18 @@ export default async function LessonPage(props: Props) {
             <Link href={signInPath(page)}>Sign in</Link> to answer and keep your progress.
           </p>
         )}
-        {lesson.exercises.map(exercise => (
-          <Quiz key={exercise.id} exercise={exercise} page={page} learner={learner?.email} />
-        ))}
+        <Questions key={lesson.id} exercises={lesson.exercises} page={page} learner={learner?.email}>
+          {next ? (
+            <Link className="next" href={lessonPath(course.id, next.id)}>
+              Next: {next.title}
+            </Link>
+          ) : (
+            <Link className="next" href={`/courses/${course.id}/`}>
+              Back to all lessons
+            </Link>
+          )}
+        </Questions>
       </section>
-      {next ? (
-        <Link className="next" href={lessonPath(course.id, next.id)}>
-          Next: {next.title}
-        </Link>
-      ) : (
-        <Link className="next" href={`/courses/${course.id}/`}>
-          Back to all lessons
-        </Link>
-      )}
     </main>
   );
 }

@@ -109,10 +109,10 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
   await guest.getByRole("listitem").getByRole("link", { name: LESSON.title }).click();
   await guest.getByRole("radio", { name: LESSON.wrong }).check();
   await guest.getByRole("button", { name: "Check" }).click();
-  await expect(guest.getByRole("status")).toContainText("Not quite.");
+  await expect(guest.locator("form.exercise").getByRole("status")).toContainText("Not quite.");
   await guest.getByRole("radio", { name: LESSON.right }).check();
   await guest.getByRole("button", { name: "Check" }).click();
-  await expect(guest.getByRole("status")).toContainText("Right.");
+  await expect(guest.locator("form.exercise").getByRole("status")).toContainText("Right.");
   await guest.context().close();
 });
 

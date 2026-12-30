@@ -48,7 +48,7 @@ When it says Ready below, open:
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
-4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**.
+4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**. Usually another person does that, but in this demo you do it yourself.
 5. Choose **Try the new lesson** and answer its questions, as a learner would. With an account, questions come back later for review. The demo ends here.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).

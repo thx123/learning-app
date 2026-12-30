@@ -233,7 +233,7 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
         <section className="card" aria-labelledby="decision">
           <h2 id="decision">Your decision</h2>
           {isGuest ? (
-            <p>In this demo, you are the reviewer too.</p>
+            <p>Usually, another person reviews and approves your changes. In this demo, you do it yourself.</p>
           ) : (
             <>
               <p>Learners see it once an editor approves it. You can do that too.</p>
