@@ -13,6 +13,7 @@ from temporalio import workflow
 from temporalio.common import RetryPolicy
 from temporalio.exceptions import ActivityError, ApplicationError
 
+TASK_QUEUE = "learning"
 WORK_QUEUE = "drafting"
 MOST_ATTEMPTS = 2  # Each one is paid for. What is still wrong then is for the editor.
 

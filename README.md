@@ -49,7 +49,7 @@ When it says Ready below, open:
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
 4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**. Usually another person does that, but in this demo you do it yourself.
-5. Choose **Try the new lesson** and answer its questions, as a learner would. With an account, questions come back later for review. The demo ends here.
+5. Choose **Try the new lesson** and answer its questions, as a learner would. Each question only has to be solved once.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
 
@@ -59,7 +59,7 @@ What AI writes here was prepared in advance, so nothing is sent to an AI service
 make demo-crash
 ```
 
-It deletes every container while a workflow waits, and starts again. The workflow goes on where it was. It takes about a minute, and prints a link to watch it.
+It asks AI for a lesson, like you just did, and deletes every container while the workflow waits. Then it starts them again, and the lesson still comes. It takes about a minute, and prints a link to watch it.
 
 **5. Look around.**
 
@@ -84,11 +84,11 @@ It deletes every container while a workflow waits, and starts again. The workflo
 
 ## The courses
 
-Anyone can read the lessons of "AI skills for work". With an account you can answer the exercises. The app then brings each question back after 1, 3, 7 and 21 days, shows how much of each lesson you have mastered, and says what to do next.
+Anyone can read the lessons of "AI skills for work". With an account you can answer the exercises. The app keeps what you solved, says which lesson comes next, and congratulates you when you finish. Each question only has to be solved once.
 
 ## The studio
 
-Editors write courses in the app at `/studio/`. Each lesson has a page of its own, next to a preview that works like the real lesson, and the course's page says what learners don't see yet. **Review changes** makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have mastered. A question that now asks something else starts again.
+Editors write courses in the app at `/studio/`. Each lesson has a page of its own, next to a preview that works like the real lesson, and the course's page says what learners don't see yet. **Review changes** makes a numbered version that never changes. Another look shows what differs from the last approved version, and approving it publishes exactly that version. A small edit keeps what learners have solved. A question that now asks something else starts again.
 
 A demo link opens the studio without an account. To use it with one, [create an account](http://localhost:3000/sign-up/), then make it an editor:
 
@@ -105,8 +105,6 @@ An editor can also paste something that an expert wrote and say who it is for. A
 3. If something is wrong, AI gets one chance to fix it. What is still wrong is shown to the editor, and left out unless they decide otherwise.
 4. The editor chooses what to keep, or asks for a change. Nothing reaches learners without the usual review.
 
-A Temporal workflow runs these steps, retries while the AI service is busy, and waits for the editor for as long as it takes. Temporal only gets ids, counts and states, never the source or the lesson. `scripts/check-drafting.sh` deletes every container halfway, and the lesson still comes.
-
 Without a key, this works with one example, and nothing goes to an AI service. Claude wrote the example's answers in advance, with a few mistakes on purpose, so that the checks have something to find. For any other source, make the two files that `.env.example` describes: `.env` turns Gemini on, and `.env.drafter` holds the key, which only the drafting process gets. Each call counts against a monthly limit before it is made, and the app stops at that limit. The code for Gemini follows its documentation, and is only tested against a stand-in so far.
 
 ### Letting people try it
@@ -121,7 +119,7 @@ docker compose exec api python -m learning_api.demo stop "Harbor Lane"
 
 `add` prints the link once, because the app only keeps a hash of it. Each person who starts gets a space of their own with a short course in it. Nobody else sees what they make, and it is deleted after 7 days. A guest can make 5 courses and ask for 10 lessons from AI. Of those, a real AI service answers 3 requests, and prepared answers can be used for the rest.
 
-A guest answers each question once, and gets no reviews. The same link also lets them start over with a new course, which takes another of its places.
+The same link also lets a guest start over with a new course, which takes another of its places.
 
 The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. With a link in `DEMO_LINK`, the web app also offers it to everyone on the home page, as `make dev` does. `compose.yaml` itself is for development, and isn't safe on the internet.
 
@@ -135,41 +133,28 @@ Browser ──► Next.js ──► FastAPI ──► Postgres
 
 The browser never calls the API itself. Next.js does, with a sign-in token that scripts in the page can't read. The web app's types are made from the API's own description, so the two can't drift apart unnoticed.
 
-## A workflow for each learner
+## The workflow
 
-Behind the app is a [Temporal](https://docs.temporal.io/) workflow that follows one learner for as long as they stay, which can be years. A small process, the forwarder, tells it about answers in "AI skills for work".
+Behind each lesson that AI drafts is a [Temporal](https://docs.temporal.io/) workflow. It has the lesson written and checked, tries again while the AI service is busy, and then waits for the editor for as long as it takes. It ends once the editor has added or discarded the lesson.
 
-Answering never depends on Temporal. The API saves an answer together with a note that the workflow hasn't heard about it yet. The forwarder then sends where the learner stands, not the single answer, so nothing goes wrong if a message comes twice or late. It keeps trying while Temporal is down (`scripts/check-reminders.sh` shows it). Temporal gets a learner's id and results, but no email address.
+Asking for a lesson never depends on Temporal. The API saves the request, and a small process, the forwarder, tells the workflow. It keeps trying while Temporal is down. Temporal only gets ids, counts and states, never the source or the lesson.
 
-The workflow waits for whichever comes first: a review by the learner, or the next thing to do for them.
-
-* When cards are due, it sends one reminder for all of them, at 08:00 UTC.
-* Each week, it sums up what the learner knew and missed.
-* After 7 days without a visit, it sends one nudge. Then it waits with no timer at all, so a learner who is away for years costs nothing.
-
-Messages only go to the worker's log so far: `docker compose logs worker`.
-
-`make demo-crash` shows what that is worth. It starts a workflow, kills and deletes every container while the workflow waits, and starts again from the database's files. The reminder still goes out.
-
-How it copes with years:
+`make demo-crash` shows what that is worth. It deletes every container while a workflow waits, and starts again from the database's files. The lesson still comes.
 
 | Problem | Answer |
 |---|---|
 | Servers restart | Temporal keeps each workflow's history and timers in Postgres |
-| A history can't grow forever | The workflow moves its state to a fresh run every 10,000 events |
 | The code changes while workflows run | Tests replay saved histories against the new code |
-| Nobody can wait a year for a test | Temporal's test server skips the waiting: [a year of study](worker/tests/test_workflow.py) takes seconds |
-| A message arrives twice, late or out of order | Each one holds the whole progress and a version, and an older one is ignored |
-
-For reminders alone, a table and a scheduled job would do. A workflow earns its place when each learner has several waits, retries and branches, and you want to see exactly what happened.
+| Nobody can wait months for a test | Temporal's test server skips the waiting: [an editor who takes 100 days](worker/tests/test_drafting.py) takes seconds |
+| A message arrives twice or late | Each one holds all that the editor wants by now |
 
 ## Where it stands
 
-As of 28 December 2026, all of this works on one computer. Nothing is hosted.
+As of 29 December 2026, all of this works on one computer. Nothing is hosted.
 
 | Built | Pull requests |
 |---|---|
-| Accounts, the course "AI skills for work", mastery and reviews, and a workflow for each learner | up to #7 |
+| Accounts, and the course "AI skills for work" | up to #7 |
 | The studio: drafts, preview, versions, review and publishing | #8 |
 | AI drafts a lesson from a source, with checks and an editor's choice | #9 |
 | Private demo links, with a space for each guest | #10 |
@@ -178,16 +163,15 @@ Not proven yet:
 
 * The code for Gemini has never run against the real service, and nothing measures how good a real AI's lessons are.
 * Nobody independent has reviewed how guests are kept apart.
-* Reminders and summaries only go to the worker's log.
 
 What's next, in this order:
 
 1. **Try a real AI.** Make the two files that `.env.example` describes, set a spending cap at Google, and draft a few lessons from different sources. Then add a small set of sources with known mistakes, to measure the checks.
 2. **Host it, so that a demo link can be sent to someone.** Decide where. It needs a build of the web app for production, real passwords for Postgres and Temporal, HTTPS, backups, and only the web app reachable from outside. Set `DEMO_ONLY=1` and `APP_URL`. Get the review of guest spaces first.
-3. **Subscriptions.** A learner follows a course, and their workflow paces it over weeks and tells them about new lessons.
+3. **Subscriptions.** A learner follows a course, and hears about new lessons.
 4. **Feedback for editors.** Show what learners miss, with a suggested fix. Simulated learners can fill it for a demo.
 
-Left out on purpose, to keep the prototype small: video, payments, a marketplace, sign-up for authors, a desktop app, and running Python in studio lessons.
+Left out on purpose, to keep the prototype small: reviews that come back after some days (Python Lab has them), video, payments, a marketplace, sign-up for authors, a desktop app, and running Python in studio lessons.
 
 ## Work on it
 

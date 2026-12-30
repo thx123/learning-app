@@ -1,6 +1,5 @@
 """Courses, lessons and answers. Guests can read; answering needs an account."""
 
-from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -12,8 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from .accounts import Learner, Visitor
 from .db import Db
-from .mastery import Memory, mastery, remember
-from .models import Attempt, Course, Exercise, Lesson, Outbox, User
+from .models import Attempt, Course, Exercise, Lesson, User
 
 router = APIRouter(tags=["courses"])
 
@@ -24,7 +22,6 @@ class LessonSummary(BaseModel):
     summary: str
     exercises: int
     solved: int
-    mastery: float
 
 
 class LessonLink(BaseModel):
@@ -32,25 +29,13 @@ class LessonLink(BaseModel):
     title: str
 
 
-class NextReview(BaseModel):
-    kind: Literal["review"]
-    exercises: int
-
-
 class NextLesson(BaseModel):
     kind: Literal["lesson"]
     lesson: LessonLink
 
 
-class NextRest(BaseModel):
-    """Everything is solved, and nothing is due yet."""
-
-    kind: Literal["rest"]
-    review_at: datetime
-
-
 class NextFinished(BaseModel):
-    """Everything is solved, and a demo ends there."""
+    """Everything is solved."""
 
     kind: Literal["finished"]
 
@@ -61,7 +46,7 @@ class CourseOut(BaseModel):
     summary: str
     lessons: list[LessonSummary]
     # None for a visitor without an account
-    next: NextReview | NextLesson | NextRest | NextFinished | None
+    next: NextLesson | NextFinished | None
 
 
 class CourseLink(BaseModel):
@@ -78,16 +63,6 @@ class ExerciseOut(BaseModel):
     prompt: str
     choices: list[str]
     solved: bool
-
-
-class ReviewExercise(ExerciseOut):
-    lesson: LessonLink
-
-
-class ReviewOut(BaseModel):
-    course: LessonLink
-    exercises: list[ReviewExercise]
-    next_at: datetime | None  # when the next one is due; None if nothing was answered yet
 
 
 class LessonOut(BaseModel):
@@ -113,49 +88,35 @@ class Result(BaseModel):
     why: str
 
 
-def memories_of(db: Db, user: User | None, lessons: list[Lesson]) -> dict[str, Memory]:
-    """By exercise. Answers to removed exercises don't count."""
+def find_solved(db: Db, user: User | None, lessons: list[Lesson]) -> set[str]:
+    """The ids of exercises that were ever answered right. A later miss doesn't undo it."""
     if user is None:
-        return {}
+        return set()
     exercises = [exercise.id for lesson in lessons for exercise in lesson.exercises]
-    answers = db.execute(
-        select(Attempt.exercise_id, Attempt.score == 1, Attempt.created_at)
-        .where(Attempt.user_id == user.id, Attempt.exercise_id.in_(exercises))
-        .order_by(Attempt.created_at)
+    return set(
+        db.scalars(
+            select(Attempt.exercise_id).where(
+                Attempt.user_id == user.id, Attempt.exercise_id.in_(exercises), Attempt.score == 1
+            )
+        )
     )
-    return remember((exercise, right, at) for exercise, right, at in answers)
 
 
-def is_solved(memory: Memory | None) -> bool:
-    return memory is not None and memory.solved
-
-
-def choose_next(
-    lessons: list[Lesson], memories: dict[str, Memory], now: datetime, visitor: User
-) -> NextReview | NextLesson | NextRest | NextFinished | None:
-    """Reviews first, because what is due is being forgotten. Then the first unfinished lesson.
-
-    A guest of a demo solves each question once, and gets no reviews."""
-    is_guest = visitor.space_id is not None
-    due = sum(memory.due <= now for memory in memories.values())
-    if due and not is_guest:
-        return NextReview(kind="review", exercises=due)
+def choose_next(lessons: list[Lesson], solved: set[str]) -> NextLesson | NextFinished | None:
+    """The first unfinished lesson."""
     for lesson in lessons:
-        if not all(is_solved(memories.get(exercise.id)) for exercise in lesson.exercises):
+        if any(exercise.id not in solved for exercise in lesson.exercises):
             return NextLesson(kind="lesson", lesson=LessonLink(id=lesson.id, title=lesson.title))
-    if not memories:  # A course without exercises.
-        return None
-    if is_guest:
-        return NextFinished(kind="finished")
-    return NextRest(kind="rest", review_at=min(memory.due for memory in memories.values()))
+    # A course without exercises has nothing to finish.
+    return NextFinished(kind="finished") if solved else None
 
 
-def show(exercise: Exercise, memories: dict[str, Memory]) -> ExerciseOut:
+def show(exercise: Exercise, solved: set[str]) -> ExerciseOut:
     return ExerciseOut(
         id=exercise.id,
         prompt=exercise.prompt,
         choices=[choice["text"] for choice in exercise.spec["choices"]],
-        solved=is_solved(memories.get(exercise.id)),
+        solved=exercise.id in solved,
     )
 
 
@@ -201,7 +162,7 @@ def list_courses(db: Db, visitor: Visitor) -> list[CourseLink]:
 @router.get("/courses/{course_id}")
 def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
     course, lessons = lessons_of(db, course_id, visitor)
-    memories = memories_of(db, visitor, lessons)
+    solved = find_solved(db, visitor, lessons)
     return CourseOut(
         id=course.id,
         title=course.title,
@@ -212,38 +173,11 @@ def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
                 title=lesson.title,
                 summary=lesson.summary,
                 exercises=len(lesson.exercises),
-                solved=sum(is_solved(memories.get(exercise.id)) for exercise in lesson.exercises),
-                mastery=mastery([memories.get(exercise.id) for exercise in lesson.exercises]),
+                solved=sum(exercise.id in solved for exercise in lesson.exercises),
             )
             for lesson in lessons
         ],
-        next=choose_next(lessons, memories, datetime.now(UTC), visitor) if visitor else None,
-    )
-
-
-@router.get("/courses/{course_id}/review")
-def read_review(course_id: str, db: Db, learner: Learner) -> ReviewOut:
-    """The exercises that are due, starting with the one that has waited longest."""
-    course, lessons = lessons_of(db, course_id, learner)
-    memories = memories_of(db, learner, lessons)
-    now = datetime.now(UTC)
-    due = [
-        (lesson, exercise)
-        for lesson in lessons
-        for exercise in lesson.exercises
-        if exercise.id in memories and memories[exercise.id].due <= now
-    ]
-    due.sort(key=lambda pair: memories[pair[1].id].due)
-    return ReviewOut(
-        course=LessonLink(id=course.id, title=course.title),
-        exercises=[
-            ReviewExercise(
-                **show(exercise, memories).model_dump(),
-                lesson=LessonLink(id=lesson.id, title=lesson.title),
-            )
-            for lesson, exercise in due
-        ],
-        next_at=min((memory.due for memory in memories.values() if memory.due > now), default=None),
+        next=choose_next(lessons, solved) if visitor else None,
     )
 
 
@@ -255,13 +189,13 @@ def read_lesson(course_id: str, lesson_id: str, db: Db, visitor: Visitor) -> Les
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such lesson.")
     lesson = lessons[index]
     following = lessons[index + 1] if index + 1 < len(lessons) else None
-    memories = memories_of(db, visitor, [lesson])
+    solved = find_solved(db, visitor, [lesson])
     return LessonOut(
         id=lesson.id,
         title=lesson.title,
         body=lesson.body,
         course=LessonLink(id=course.id, title=course.title),
-        exercises=[show(exercise, memories) for exercise in lesson.exercises],
+        exercises=[show(exercise, solved) for exercise in lesson.exercises],
         next=following and LessonLink(id=following.id, title=following.title),
     )
 
@@ -277,7 +211,7 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
     chosen = next((c for c in exercise.spec["choices"] if c["text"] == answer.choice), None)
     if chosen is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "This exercise has changed.")
-    added = db.scalar(
+    db.execute(
         insert(Attempt)
         .values(
             id=answer.id,
@@ -287,11 +221,7 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
             score=1 if chosen["correct"] else 0,
         )
         .on_conflict_do_nothing(index_elements=[Attempt.id])
-        .returning(Attempt.id)
     )
-    if added and not learner.space_id:  # A guest is gone before a reminder would help.
-        # Saved together, so that no answer is ever lost on its way to the workflow.
-        db.add(Outbox(attempt_id=added))
     db.commit()
     saved = db.get_one(Attempt, answer.id)
     if (saved.user_id, saved.exercise_id, saved.answer["text"]) != (

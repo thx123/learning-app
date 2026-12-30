@@ -1,5 +1,4 @@
 // A learner reads a lesson, makes an account and answers. Needs the API and its database.
-import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { checkLayout, PASSWORD, signUp } from "./helpers";
 
@@ -7,13 +6,6 @@ test.skip(!!process.env.APP_URL, "Would make accounts in a deployed copy");
 
 const COURSE = "/courses/ai-at-work/";
 const LESSON = `${COURSE}choose-the-task/`;
-
-// The API works out what is due from the time of each answer.
-function wait(email: string, days: number) {
-  execFileSync("uv", ["run", "--directory", "api", "--locked", "python", "tests/move_back.py", email, String(days)], {
-    env: { ...process.env, DATABASE_URL: process.env.BROWSER_DATABASE_URL },
-  });
-}
 
 const RIGHT = [/Turn your own project notes/, /^Very little/, /^Let AI draft it/];
 
@@ -89,35 +81,18 @@ test("progress is still there after signing out and in again", async ({ page }) 
 
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("listitem").first()).toContainText("Done, 33% mastered");
+  await expect(page.getByRole("listitem").first()).toContainText("Done");
 });
 
-test("what is due comes back for review until the lesson is mastered", async ({ page }) => {
+test("a finished lesson leads to the next one", async ({ page }) => {
   await page.goto(`/sign-up/?next=${COURSE}`);
-  const email = await signUp(page);
+  await signUp(page);
   const next = page.getByRole("region", { name: "What to do next" });
   await next.getByRole("link", { name: "Choose the right task" }).click();
   await solveFirstLesson(page);
 
   await page.goto(COURSE);
   await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
-  await page.goto(`${COURSE}review/`);
-  await expect(page.getByText("Nothing to review now.", { exact: true })).toBeVisible();
-
-  for (const [days, progress] of [
-    [1, "Done, 67% mastered"],
-    [3, "Mastered"],
-  ] as const) {
-    wait(email, days);
-    await page.goto(COURSE);
-    await expect(next).toContainText("3 questions are due for review.");
-    await next.getByRole("link", { name: "Start the review" }).click();
-    await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
-    await solveFirstLesson(page);
-    await page.getByRole("link", { name: "Back to the course" }).click();
-    await expect(page.getByRole("listitem").first()).toContainText(progress);
-    await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
-  }
 });
 
 test("a password can be shown, and is hidden again when it is sent", async ({ page }) => {
@@ -134,11 +109,6 @@ test("a password can be shown, and is hidden again when it is sent", async ({ pa
   await expect(page.getByText("The email or password is wrong.")).toBeVisible();
   await expect(password).toHaveAttribute("type", "password");
   await expect(show).not.toBeChecked();
-});
-
-test("a guest who opens the review signs in first", async ({ page }) => {
-  await page.goto(`${COURSE}review/`);
-  await expect(page).toHaveURL(/\/sign-in\/\?next=.*review/);
 });
 
 test("an answer isn't saved for someone who signed in later in another tab", async ({ page, context }) => {
@@ -180,10 +150,9 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`the course pages are accessible and fit in ${colorScheme} mode`, async ({ page, browserName }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto(`/sign-up/?next=${LESSON}`);
-    const email = await signUp(page);
+    await signUp(page);
     await solveFirstLesson(page);
-    wait(email, 1);
-    for (const path of ["/sign-in/", "/sign-up/", COURSE, `${COURSE}review/`, LESSON]) {
+    for (const path of ["/sign-in/", "/sign-up/", COURSE, LESSON]) {
       await page.goto(path);
       await checkLayout(page);
     }

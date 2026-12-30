@@ -5,6 +5,6 @@ Each runs on pull requests and on `main`. All but `private.yml` run only when a 
 * `web.yml`: lint, types and unit tests, and one job for each browser.
 * `api.yml`: lint and tests for the API, and a start in Docker.
 * `private.yml`: the search for personal details and keys.
-* `worker.yml`: lint and tests for the Temporal worker, and the checks in `scripts/` that stop a real Temporal server halfway.
+* `worker.yml`: lint and tests for the Temporal worker, and `scripts/demo-crash.sh`, which stops a real Temporal server halfway.
 
 If a check ever becomes required for merging, note that GitHub leaves a skipped workflow's checks waiting forever.
