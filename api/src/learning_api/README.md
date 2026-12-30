@@ -2,7 +2,7 @@
 
 * `main.py`: the app.
 * `accounts.py`: sign-up, sign-in and who is asking.
-* `courses.py`: lessons, exercises, answers, reviews and what to do next. Also lets a demo guest skip to the next review.
+* `courses.py`: lessons, exercises, answers, reviews and what to do next. A demo guest gets no reviews.
 * `studio.py`: courses written in the app: drafts, versions, review and publishing.
 * `suggestions.py`: lessons that AI drafts from a source: asking for one, and what the editor does with it.
 * `drafting.py`: how a lesson is written and checked.

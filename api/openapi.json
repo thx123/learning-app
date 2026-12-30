@@ -210,47 +210,6 @@
         }
       }
     },
-    "/courses/{course_id}/skip": {
-      "post": {
-        "tags": [
-          "courses"
-        ],
-        "summary": "Skip To Review",
-        "description": "Moves a demo guest's clock to their next review in this course.",
-        "operationId": "skip_to_review_courses__course_id__skip_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "course_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Course Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/courses/{course_id}/review": {
       "get": {
         "tags": [
@@ -1495,14 +1454,13 @@
                 "$ref": "#/components/schemas/NextRest"
               },
               {
+                "$ref": "#/components/schemas/NextFinished"
+              },
+              {
                 "type": "null"
               }
             ],
             "title": "Next"
-          },
-          "can_skip": {
-            "type": "boolean",
-            "title": "Can Skip"
           }
         },
         "type": "object",
@@ -1511,8 +1469,7 @@
           "title",
           "summary",
           "lessons",
-          "next",
-          "can_skip"
+          "next"
         ],
         "title": "CourseOut"
       },
@@ -2054,6 +2011,21 @@
         ],
         "title": "NewSuggestion"
       },
+      "NextFinished": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "finished",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "NextFinished",
+        "description": "Everything is solved, and a demo ends there."
+      },
       "NextLesson": {
         "properties": {
           "kind": {
@@ -2217,18 +2189,13 @@
               }
             ],
             "title": "Next At"
-          },
-          "can_skip": {
-            "type": "boolean",
-            "title": "Can Skip"
           }
         },
         "type": "object",
         "required": [
           "course",
           "exercises",
-          "next_at",
-          "can_skip"
+          "next_at"
         ],
         "title": "ReviewOut"
       },

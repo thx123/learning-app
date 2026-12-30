@@ -1,6 +1,6 @@
 """The app's tables. After a change here, add a migration (see README.md)."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -49,9 +49,6 @@ class Space(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
     link_id: Mapped[UUID] = mapped_column(ForeignKey("demo_links.id"), index=True)
     expires_at: Mapped[datetime] = mapped_column(index=True)
-    # How far the guest skipped into the future, to see a review without waiting for it. Only their
-    # answers and reviews follow this clock.
-    ahead: Mapped[timedelta] = mapped_column(server_default=text("'0'"))
 
 
 class User(Base):

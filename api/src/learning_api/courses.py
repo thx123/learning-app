@@ -1,6 +1,6 @@
 """Courses, lessons and answers. Guests can read; answering needs an account."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -13,12 +13,9 @@ from sqlalchemy.orm import selectinload
 from .accounts import Learner, Visitor
 from .db import Db
 from .mastery import Memory, mastery, remember
-from .models import Attempt, Course, Exercise, Lesson, Outbox, Space, User
+from .models import Attempt, Course, Exercise, Lesson, Outbox, User
 
 router = APIRouter(tags=["courses"])
-
-# Questions answered in one sitting come due minutes apart. Skipping to the first brings them all.
-SITTING = timedelta(hours=12)
 
 
 class LessonSummary(BaseModel):
@@ -52,13 +49,19 @@ class NextRest(BaseModel):
     review_at: datetime
 
 
+class NextFinished(BaseModel):
+    """Everything is solved, and a demo ends there."""
+
+    kind: Literal["finished"]
+
+
 class CourseOut(BaseModel):
     id: str
     title: str
     summary: str
     lessons: list[LessonSummary]
-    next: NextReview | NextLesson | NextRest | None  # None for a visitor without an account
-    can_skip: bool
+    # None for a visitor without an account
+    next: NextReview | NextLesson | NextRest | NextFinished | None
 
 
 class CourseLink(BaseModel):
@@ -85,7 +88,6 @@ class ReviewOut(BaseModel):
     course: LessonLink
     exercises: list[ReviewExercise]
     next_at: datetime | None  # when the next one is due; None if nothing was answered yet
-    can_skip: bool
 
 
 class LessonOut(BaseModel):
@@ -111,16 +113,8 @@ class Result(BaseModel):
     why: str
 
 
-def ahead_of(db: Db, user: User) -> timedelta:
-    """How far a demo guest's clock is ahead. Everyone else's is right."""
-    return db.get_one(Space, user.space_id).ahead if user.space_id else timedelta()
-
-
 def memories_of(db: Db, user: User | None, lessons: list[Lesson]) -> dict[str, Memory]:
-    """By exercise. Answers to removed exercises don't count.
-
-    The times are real ones, also for a guest whose clock is ahead: their answers move into the past
-    instead. So nothing that compares them with the time has to know about that clock."""
+    """By exercise. Answers to removed exercises don't count."""
     if user is None:
         return {}
     exercises = [exercise.id for lesson in lessons for exercise in lesson.exercises]
@@ -129,32 +123,30 @@ def memories_of(db: Db, user: User | None, lessons: list[Lesson]) -> dict[str, M
         .where(Attempt.user_id == user.id, Attempt.exercise_id.in_(exercises))
         .order_by(Attempt.created_at)
     )
-    ahead = ahead_of(db, user)
-    return remember((exercise, right, at - ahead) for exercise, right, at in answers)
+    return remember((exercise, right, at) for exercise, right, at in answers)
 
 
 def is_solved(memory: Memory | None) -> bool:
     return memory is not None and memory.solved
 
 
-def can_skip(visitor: User | None, memories: dict[str, Memory], now: datetime) -> bool:
-    """Only in a demo, and only if there is something to wait for."""
-    if visitor is None or visitor.space_id is None or not memories:
-        return False
-    return all(memory.due > now for memory in memories.values())
-
-
 def choose_next(
-    lessons: list[Lesson], memories: dict[str, Memory], now: datetime
-) -> NextReview | NextLesson | NextRest | None:
-    """Reviews first, because what is due is being forgotten. Then the first unfinished lesson."""
-    if due := sum(memory.due <= now for memory in memories.values()):
+    lessons: list[Lesson], memories: dict[str, Memory], now: datetime, visitor: User
+) -> NextReview | NextLesson | NextRest | NextFinished | None:
+    """Reviews first, because what is due is being forgotten. Then the first unfinished lesson.
+
+    A guest of a demo solves each question once, and gets no reviews."""
+    is_guest = visitor.space_id is not None
+    due = sum(memory.due <= now for memory in memories.values())
+    if due and not is_guest:
         return NextReview(kind="review", exercises=due)
     for lesson in lessons:
         if not all(is_solved(memories.get(exercise.id)) for exercise in lesson.exercises):
             return NextLesson(kind="lesson", lesson=LessonLink(id=lesson.id, title=lesson.title))
     if not memories:  # A course without exercises.
         return None
+    if is_guest:
+        return NextFinished(kind="finished")
     return NextRest(kind="rest", review_at=min(memory.due for memory in memories.values()))
 
 
@@ -210,7 +202,6 @@ def list_courses(db: Db, visitor: Visitor) -> list[CourseLink]:
 def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
     course, lessons = lessons_of(db, course_id, visitor)
     memories = memories_of(db, visitor, lessons)
-    now = datetime.now(UTC)
     return CourseOut(
         id=course.id,
         title=course.title,
@@ -226,27 +217,8 @@ def read_course(course_id: str, db: Db, visitor: Visitor) -> CourseOut:
             )
             for lesson in lessons
         ],
-        next=choose_next(lessons, memories, now) if visitor else None,
-        can_skip=can_skip(visitor, memories, now),
+        next=choose_next(lessons, memories, datetime.now(UTC), visitor) if visitor else None,
     )
-
-
-@router.post("/courses/{course_id}/skip", status_code=status.HTTP_204_NO_CONTENT)
-def skip_to_review(course_id: str, db: Db, learner: Learner) -> None:
-    """Moves a demo guest's clock to their next review in this course."""
-    if learner.space_id is None:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only guests of a demo can skip ahead.")
-    _, lessons = lessons_of(db, course_id, learner)
-    # Locked, so that a second click waits, and then finds that the review is already due.
-    space = db.get_one(Space, learner.space_id, with_for_update=True)
-    memories = memories_of(db, learner, lessons)
-    if not memories:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Answer a question first.")
-    now = datetime.now(UTC)
-    if can_skip(learner, memories, now):
-        dues = [memory.due for memory in memories.values()]
-        space.ahead += max(due for due in dues if due <= min(dues) + SITTING) - now
-        db.commit()
 
 
 @router.get("/courses/{course_id}/review")
@@ -272,7 +244,6 @@ def read_review(course_id: str, db: Db, learner: Learner) -> ReviewOut:
             for lesson, exercise in due
         ],
         next_at=min((memory.due for memory in memories.values() if memory.due > now), default=None),
-        can_skip=can_skip(learner, memories, now),
     )
 
 
@@ -314,7 +285,6 @@ def answer_exercise(exercise_id: str, answer: Answer, db: Db, learner: Learner) 
             exercise_id=exercise.id,
             answer={"text": chosen["text"]},
             score=1 if chosen["correct"] else 0,
-            created_at=func.now() + ahead_of(db, learner),
         )
         .on_conflict_do_nothing(index_elements=[Attempt.id])
         .returning(Attempt.id)

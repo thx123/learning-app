@@ -35,11 +35,19 @@ export default async function TryPage({ params }: PageProps<"/try/[code]">) {
         <li>Review what changed, publish it, and take the lesson as a learner.</li>
       </ol>
       {learner?.guest_until ? (
-        <p>
-          <Link className="next" href={STUDIO}>
-            Go on where you were
-          </Link>
-        </p>
+        <>
+          <p>
+            <Link className="next" href={STUDIO}>
+              Go on where you were
+            </Link>
+          </p>
+          {link.is_open && (
+            <>
+              <Start code={code} again />
+              <p className="hint">If you start over, you can&apos;t go back to what you made before.</p>
+            </>
+          )}
+        </>
       ) : link.is_open ? (
         <>
           <Start code={code} />
