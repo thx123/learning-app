@@ -1,7 +1,7 @@
 """Does what the drafting workflow would, without Temporal: `python tests/draft_now.py <id>`.
 
 The browser tests use it. worker/tests/test_drafting.py tests the workflow itself, and
-scripts/check-drafting.sh both together.
+scripts/demo-crash.sh both together.
 """
 
 import sys

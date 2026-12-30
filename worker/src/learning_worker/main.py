@@ -6,11 +6,8 @@ import signal
 
 from temporalio.worker import Worker
 
-from .activities import send_message
 from .connection import connect
-from .drafting import DraftingWorkflow
-from .messages import TASK_QUEUE
-from .workflow import LearnerWorkflow
+from .drafting import TASK_QUEUE, DraftingWorkflow
 
 
 async def main() -> None:
@@ -19,12 +16,7 @@ async def main() -> None:
     for name in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(name, stop.set)
     client = await connect("learning-worker")
-    async with Worker(
-        client,
-        task_queue=TASK_QUEUE,
-        workflows=[LearnerWorkflow, DraftingWorkflow],
-        activities=[send_message],
-    ):
+    async with Worker(client, task_queue=TASK_QUEUE, workflows=[DraftingWorkflow]):
         logging.info("Worker started")
         await stop.wait()
 

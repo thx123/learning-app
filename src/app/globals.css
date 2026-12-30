@@ -474,7 +474,7 @@ html:has(.save) {
 .finished {
   border-color: var(--green);
 }
-.finished h3 {
+.finished :is(h2, h3) {
   margin: 0 0 0.25rem;
   color: var(--green);
 }

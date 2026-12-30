@@ -18,11 +18,9 @@ from learning_api.forward import Forwarder
 from learning_api.main import app
 from learning_api.models import (
     AiCall,
-    Attempt,
     Course,
     Draft,
     Lesson,
-    Outbox,
     Space,
     Suggestion,
     User,
@@ -83,7 +81,6 @@ def test_a_guest_can_do_the_whole_round(client: TestClient, code: str, db: Sessi
         "learner": guest.get("/me").json()["email"],
     }
     assert guest.post(f"/exercises/{exercise['id']}/attempts", json=answer).json()["correct"]
-    assert db.scalar(select(func.count()).select_from(Outbox)) == 0  # No reminders for guests.
 
 
 def test_nobody_else_sees_what_a_guest_makes(
@@ -109,7 +106,6 @@ def test_nobody_else_sees_what_a_guest_makes(
         for method, address, body, expected in [
             ("GET", f"/courses/{course}", None, 404),
             ("GET", f"/courses/{course}/lessons/{lesson}", None, 404),
-            ("GET", f"/courses/{course}/review", None, refused),
             ("POST", f"/exercises/{exercise['id']}/attempts", answer, refused),
             ("GET", path, None, refused),
             ("POST", path, save, refused),
@@ -233,7 +229,7 @@ def test_a_space_goes_with_everything_in_it(
     clean_up(db)  # The workflow has to end first.
     assert db.scalar(select(func.count()).select_from(Suggestion)) == 1
     asyncio.run(forwarder.forward())
-    assert temporal.progress()[-1] == {"rounds": 1, "closed": True}
+    assert temporal.sent[-1][1]["start_signal_args"][0] == {"rounds": 1, "closed": True}
     clean_up(db)
 
     for table in (Space, Suggestion):
@@ -302,9 +298,7 @@ def answer_all(guest: TestClient, course: str, right: bool = True) -> None:
         assert reply.json()["correct"] == right
 
 
-def test_a_guest_finishes_a_course_after_one_round(
-    client: TestClient, code: str, db: Session
-) -> None:
+def test_a_guest_finishes_a_course(client: TestClient, code: str) -> None:
     guest, course = come(client, code)
 
     def next_step() -> str:
@@ -313,8 +307,4 @@ def test_a_guest_finishes_a_course_after_one_round(
     answer_all(guest, course, right=False)
     assert next_step() == "lesson"
     answer_all(guest, course)
-    assert next_step() == "finished"
-    # Also when someone with an account would have questions to review.
-    db.execute(update(Attempt).values(created_at=Attempt.created_at - timedelta(days=2)))
-    db.commit()
     assert next_step() == "finished"

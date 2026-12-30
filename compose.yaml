@@ -94,7 +94,7 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Tells the workflows about answers, and about lessons that AI should draft. It waits for Temporal itself, so the API doesn't have to.
+  # Tells the workflows about lessons that AI should draft. It waits for Temporal itself, so the API doesn't have to.
   forwarder:
     build: ./api
     command: ["python", "-m", "learning_api.forward"]

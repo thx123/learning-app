@@ -42,7 +42,6 @@ choices = [
         ('why = "No"', 'why = "No", correct = true', "exactly one correct choice"),
         ('"That"', '"This"', "the same choice twice"),
         ("prompt", "promt", "promt"),
-        ('id = "one"', 'id = "review"', "already a page"),
     ],
 )
 def test_mistakes_in_a_lesson_are_found(

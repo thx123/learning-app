@@ -11,6 +11,7 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from learning_worker.drafting import (
+    TASK_QUEUE,
     WORK_QUEUE,
     Checked,
     DraftingWorkflow,
@@ -19,7 +20,6 @@ from learning_worker.drafting import (
     Wishes,
     Work,
 )
-from learning_worker.messages import TASK_QUEUE
 
 ID = "1f0c"
 

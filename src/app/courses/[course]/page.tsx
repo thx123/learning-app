@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { findLearner, type Schemas } from "../../../lib/api";
 import { readCourse } from "../../../lib/courses";
-import { lessonPath, reviewPath, STUDIO } from "../../../lib/paths";
+import { COURSES, lessonPath, STUDIO } from "../../../lib/paths";
 
 type Props = PageProps<"/courses/[course]">;
 
@@ -11,79 +11,56 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description: summary };
 }
 
-type NextProps = { course: string; next: NonNullable<Schemas["CourseOut"]["next"]> };
+type NextProps = {
+  course: string;
+  next: NonNullable<Schemas["CourseOut"]["next"]>;
+  isEditor: boolean;
+};
 
-function NextStep({ course, next }: NextProps) {
+function NextStep({ course, next, isEditor }: NextProps) {
+  if (next.kind === "finished") {
+    return (
+      <section className="card finished" aria-labelledby="next">
+        <h2 id="next">Congratulations!</h2>
+        <p>You finished the course.</p>
+        <Link className="next" href={isEditor ? STUDIO : COURSES}>
+          {isEditor ? "Back to the studio" : "See all courses"}
+        </Link>
+      </section>
+    );
+  }
   return (
     <section className="card" aria-labelledby="next">
-      <h2 id="next">{next.kind === "finished" ? "You finished the course" : "What to do next"}</h2>
-      {next.kind === "review" && (
-        <>
-          <p>
-            {next.exercises === 1 ? "1 question is" : `${next.exercises} questions are`} due for review. Answer before you
-            forget.
-          </p>
-          <Link className="next" href={reviewPath(course)}>
-            Start the review
-          </Link>
-        </>
-      )}
-      {next.kind === "lesson" && (
-        <>
-          <p>This is the first lesson you haven&apos;t finished.</p>
-          <Link className="next" href={lessonPath(course, next.lesson.id)}>
-            {next.lesson.title}
-          </Link>
-        </>
-      )}
-      {next.kind === "rest" && <p>You&apos;ve solved every exercise. There is nothing to do for now.</p>}
-      {next.kind === "finished" && (
-        <>
-          <p>
-            That&apos;s the end of this demo. In the full app, questions come back later for review, so that people don&apos;t
-            forget.
-          </p>
-          <Link className="next" href={STUDIO}>
-            Back to the studio
-          </Link>
-        </>
-      )}
+      <h2 id="next">What to do next</h2>
+      <p>This is the first lesson you haven&apos;t finished.</p>
+      <Link className="next" href={lessonPath(course, next.lesson.id)}>
+        {next.lesson.title}
+      </Link>
     </section>
   );
 }
 
-function progress({ solved, exercises, mastery }: Schemas["LessonSummary"], isGuest: boolean) {
-  const state = solved === exercises ? "Done" : `${solved} of ${exercises} solved`;
-  if (isGuest) return state; // Only reviews lead to mastery, and a demo has none.
-  if (mastery === 1) return "Mastered";
-  return `${state}${mastery > 0 ? `, ${Math.round(mastery * 100)}% mastered` : ""}`;
-}
+const progress = ({ solved, exercises }: Schemas["LessonSummary"]) =>
+  solved === exercises ? "Done" : `${solved} of ${exercises} solved`;
 
 export default async function CoursePage({ params }: Props) {
   const [course, learner] = await Promise.all([readCourse((await params).course), findLearner()]);
-  const isGuest = !!learner?.guest_until;
   return (
     <main>
       <header>
         <h1>{course.title}</h1>
         <p>{course.summary}</p>
       </header>
-      {course.next && <NextStep course={course.id} next={course.next} />}
+      {course.next && <NextStep course={course.id} next={course.next} isEditor={!!learner?.editor} />}
       <ol className="lessons">
         {course.lessons.map(lesson => (
           <li key={lesson.id}>
             <Link href={lessonPath(course.id, lesson.id)}>{lesson.title}</Link>
             <span>{lesson.summary}</span>
-            <span className={lesson.solved === lesson.exercises ? "done" : undefined}>{progress(lesson, isGuest)}</span>
+            <span className={lesson.solved === lesson.exercises ? "done" : undefined}>{progress(lesson)}</span>
           </li>
         ))}
       </ol>
-      {course.next && !isGuest && (
-        <p className="hint">
-          To master a lesson, answer each question right three times in a row. After the first time, an answer counts only when
-          the question is due for review.
-        </p>
-      )}
     </main>
   );
 }

@@ -114,7 +114,8 @@ test("an editor writes a course, publishes it, and a learner answers it", async 
   await guest.getByRole("button", { name: "Check" }).click();
   await expect(guest.locator("form.exercise").getByRole("status")).toContainText("Right.");
   await guest.getByRole("link", { name: "Back to all lessons" }).click();
-  await expect(guest.getByText("You've solved every exercise. There is nothing to do for now.")).toBeVisible();
+  await expect(guest.getByText("You finished the course.")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "See all courses" })).toBeVisible();
   await guest.context().close();
 });
 

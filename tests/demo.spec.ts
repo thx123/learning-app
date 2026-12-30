@@ -119,7 +119,6 @@ test("a guest answers each question once, and has finished the course", async ({
   await page.getByRole("link", { name: "See the course" }).click();
   const lesson = page.getByRole("listitem").first();
   await expect(lesson).toContainText("0 of 2 solved");
-  await expect(page.getByText("To master a lesson")).toHaveCount(0);
   await lesson.getByRole("link").click();
   for (const text of ["The one with regular releases and answered bug reports", "Write the six lines yourself"]) {
     const exercise = page.locator("form.exercise").filter({ has: page.getByLabel(text) });
@@ -131,14 +130,10 @@ test("a guest answers each question once, and has finished the course", async ({
   await checkLayout(page, { axe: browserName !== "firefox" }); // As in courses.spec.ts.
   await page.getByRole("link", { name: "Back to all lessons" }).click();
   await expect(lesson).toContainText("Done");
-  await expect(lesson).not.toContainText("mastered");
-  const finished = page.getByRole("region", { name: "You finished the course" });
-  await expect(finished).toContainText("In the full app, questions come back");
+  const finished = page.getByRole("region", { name: "Congratulations!" });
+  await expect(finished).toContainText("You finished the course.");
   await checkLayout(page, { axe: browserName !== "firefox" }); // As in courses.spec.ts.
 
-  const course = page.url();
-  await page.goto(`${course}review/`); // A demo has no reviews.
-  await expect(page).toHaveURL(course);
   await finished.getByRole("link", { name: "Back to the studio" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Studio" })).toBeVisible();
 });
