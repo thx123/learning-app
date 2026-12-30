@@ -4,6 +4,7 @@ import type { Schemas } from "../../../../../lib/api";
 import { aiPath, draftPath } from "../../../../../lib/paths";
 import { readSuggestion } from "../../../../../lib/studio";
 import { isWorking, suggestionStates } from "../../../states";
+import { temporalUi, WorkflowLink } from "../../../workflow-link";
 import { Refresher } from "../../refresher";
 import { AskAgain, Discard } from "./ask-again";
 import { KeepForm } from "./keep-form";
@@ -19,18 +20,12 @@ const workflowDoes: Record<Schemas["SuggestionOut"]["state"], string> = {
   discarded: "ran these steps",
 };
 
-// Temporal has no sign-in, so only `make dev` says where it is. A deployed copy shows nothing.
 function WorkflowLine({ id, state, started }: { id: string; state: Schemas["SuggestionOut"]["state"]; started: boolean }) {
-  const temporal = process.env.TEMPORAL_UI;
-  if (!temporal || (!started && !isWorking(state))) return null;
+  if (!temporalUi() || (!started && !isWorking(state))) return null;
   return (
     <p className="workflow">
       A Temporal workflow {workflowDoes[state]}.
-      {started && (
-        <a href={`${temporal}/namespaces/default/workflows/${encodeURIComponent(`draft/${id}`)}`} target="_blank" rel="noreferrer">
-          See it in Temporal
-        </a>
-      )}
+      {started && <WorkflowLink id={`draft/${id}`} />}
     </p>
   );
 }

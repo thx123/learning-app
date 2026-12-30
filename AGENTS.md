@@ -17,7 +17,7 @@ A public web app for learning Python and AI skills for work. Next.js (App Router
 
 ## Scope
 
-The app demonstrates a [Temporal](https://docs.temporal.io/) workflow that has AI draft a lesson: it retries, waits for an editor as long as it takes, and survives restarts. Keep all other infrastructure only as big as what runs on it.
+The app demonstrates [Temporal](https://docs.temporal.io/) workflows for a course studio: one has AI draft a lesson, one waits for a review. They retry, wait for an editor as long as it takes, and survive restarts. Keep all other infrastructure only as big as what runs on it.
 
 The steps are:
 
@@ -30,9 +30,10 @@ The steps are:
 7. Deployment, and a page on how it is built.
 8. A course studio: editors write a course in the app, preview it, and publish a version once it is approved. (Built.)
 9. A workflow that drafts a lesson from a source with AI, checks it, and waits for an editor. (Built, with prepared answers. It has not run with a real AI service yet, and has no evals.)
-10. What learners miss, shown to editors, with a suggested fix.
-11. Private links that let people try the studio as guests. (Built. It only runs locally.)
-12. Subscriptions: a learner follows a course, and hears about new lessons.
+10. A workflow for each version that is sent for review. (Built. It only waits for the decision: the API publishes.)
+11. What learners miss, shown to editors, with a suggested fix.
+12. Private links that let people try the studio as guests. (Built. It only runs locally.)
+13. Subscriptions: a learner follows a course, and hears about new lessons.
 
 "Where it stands" in `README.md` says what isn't proven yet, what comes next and in which order, and what is left out on purpose. Update it with each step.
 
@@ -50,11 +51,11 @@ Rules for the API:
 * A guest from a demo link is a user with a `space_id`, and sees only the drafts and courses of that space. Whatever reads or changes a course goes through `can_see` in `courses.py` or `find_draft` in `studio.py`. Published courses of a space must never show up for anyone else. A new table with a guest's data needs a line in `remove` in `demo.py`.
 * Before the app is deployed with accounts (without `DEMO_ONLY`), sign-in needs a limit on attempts, a way to confirm an email and a way to reset a password.
 
-Rules for the workflow:
+Rules for the workflows:
 
-* The app's tables hold the lessons and what the editor wants. The workflow decides what happens next. Temporal's own database is separate, and the app never reads it.
-* Asking for a lesson must keep working when Temporal is down. The app saves first, and `forward.py` catches up later. It sends all that the editor wants by now, never a single change.
-* Temporal keeps what it gets for years. Send ids, results and times, never an email address or an editor's source. That includes errors, whose text can quote them.
+* The app's tables hold the lessons, what the editor wants and what was decided. A workflow decides what happens next. Temporal's own database is separate, and the app never reads it.
+* The studio must keep working when Temporal is down. The app saves first, and `forward.py` catches up later. It sends all that a workflow should know by now, never a single change.
+* Temporal keeps what it gets for years. Send ids, results and times, never an email address, a title or an editor's source. A course's id starts with its title, so send only the end of it. That includes errors, whose text can quote them.
 * Workflows that are already running must survive every change to the code. `worker/tests/test_replay.py` checks this. If it fails, put the change behind `workflow.patched()`; never replace the saved history.
 
 <!-- BEGIN:nextjs-agent-rules -->

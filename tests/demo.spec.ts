@@ -48,7 +48,12 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await review.click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
   await expect(page.getByText("Usually, another person reviews and approves your changes.")).toBeVisible();
+  const temporal = page.getByRole("link", { name: "See it in Temporal" });
+  const workflow = `http://temporal.example.com/namespaces/default/workflows/review%2F${page.url().match(/-(\w+)\/2\/$/)![1]}%2F2`;
+  await expect(temporal).toHaveAttribute("href", workflow);
   await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("A Temporal workflow waited for this decision.")).toBeVisible();
+  await expect(temporal).toHaveAttribute("href", workflow);
   await page.getByRole("link", { name: "Try the changed lesson" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Choose a package that you can rely on" })).toBeVisible();
   await page.getByLabel("The one with regular releases and answered bug reports").check();

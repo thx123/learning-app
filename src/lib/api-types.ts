@@ -945,6 +945,8 @@ export interface components {
             changes: components["schemas"]["LessonChange"][];
             /** Restarts */
             restarts: string[];
+            /** Workflow Id */
+            workflow_id: string;
         };
         /** WrittenChoice */
         WrittenChoice: {

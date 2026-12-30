@@ -1,6 +1,9 @@
-"""Saves the history of a real run for test_replay.py: `uv run python tests/record_history.py NAME`.
+"""Saves the history of a real run for test_replay.py.
 
-Record one whenever the workflow's steps change, and keep the old ones.
+    uv run python tests/record_history.py NAME [--review]
+
+With --review, it is the review of a version instead of a lesson that AI drafts. Record one whenever
+a workflow's steps change, and keep the old ones.
 """
 
 import asyncio
@@ -11,6 +14,8 @@ from pathlib import Path
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 from test_drafting import Api, tell
+from test_review import tell as tell_review
+from test_review import work as review_work
 
 from learning_worker.drafting import TASK_QUEUE, WORK_QUEUE, DraftingWorkflow
 
@@ -33,10 +38,20 @@ async def draft(env: WorkflowEnvironment) -> str:
     return (await handle.fetch_history()).to_json()
 
 
-async def main(name: str) -> None:
+async def review(env: WorkflowEnvironment) -> str:
+    async with review_work(env):
+        await tell_review(env, "waiting")
+        await env.sleep(timedelta(days=3))
+        handle = await tell_review(env, "approved")
+        await handle.result()
+    return (await handle.fetch_history()).to_json()
+
+
+async def main(name: str, *options: str) -> None:
     async with await WorkflowEnvironment.start_time_skipping() as env:
+        history = await (review if "--review" in options else draft)(env)
         # The identity names this computer.
-        history = (await draft(env)).replace(env.client.identity, "recorder")
+        history = history.replace(env.client.identity, "recorder")
     path = Path(__file__).parent / "histories" / f"{name}.json"
     path.write_text(history + "\n")
     print(f"Saved {path.name}")

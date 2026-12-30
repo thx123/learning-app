@@ -166,6 +166,13 @@ class Version(Base):
     decided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     decided_at: Mapped[datetime | None]
     note: Mapped[str] = mapped_column(server_default=text("''"))  # What the author should change.
+    # The state that its workflow last heard of. There is news for it while this isn't `state`.
+    told: Mapped[str | None]
+
+    @property
+    def workflow_id(self) -> str:
+        """With only the random end of the course's id, because the rest comes from its title."""
+        return f"review/{self.course_id.rpartition('-')[2]}/{self.number}"
 
 
 class Suggestion(Base):

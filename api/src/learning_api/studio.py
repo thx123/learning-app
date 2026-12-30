@@ -149,6 +149,7 @@ class VersionOut(VersionLink):
     compared_with: int | None  # the approved version before this one
     changes: list[LessonChange]
     restarts: list[str]  # ids of published questions that learners will have to answer again
+    workflow_id: str  # in Temporal
 
 
 class NewCourse(BaseModel):
@@ -534,7 +535,19 @@ def read_version(course_id: str, number: Number, db: Db, editor: Editor) -> Vers
             for id, edition in version.editions.items()
             if earlier and earlier.editions.get(id, edition) != edition
         ],
+        workflow_id=version.workflow_id,
     )
+
+
+def count_changes(db: Session, version: Version) -> dict[str, int]:
+    """How many lessons are new, changed and removed. The course's title and summary count as one
+    more change."""
+    content = Content.model_validate(version.content)
+    earlier = last_approved(db, version.course_id, before=version.number)
+    if earlier is None:
+        return {"new": len(content.lessons), "changed": 0, "removed": 0}
+    kinds = [change.kind for change in compare(Content.model_validate(earlier.content), content)]
+    return {kind: kinds.count(kind) for kind in ("new", "changed", "removed")}
 
 
 @router.post("/courses/{course_id}/versions/{number}/decision")

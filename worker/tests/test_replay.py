@@ -12,6 +12,7 @@ from temporalio.client import WorkflowHistory
 from temporalio.worker import Replayer
 
 from learning_worker.drafting import DraftingWorkflow
+from learning_worker.review import ReviewWorkflow
 
 histories = sorted((Path(__file__).parent / "histories").glob("*.json"))
 
@@ -22,5 +23,5 @@ def test_there_are_histories():
 
 @pytest.mark.parametrize("path", histories, ids=lambda path: path.stem)
 async def test_old_runs_still_replay(path):
-    history = WorkflowHistory.from_json("draft/1f0c", path.read_text())
-    await Replayer(workflows=[DraftingWorkflow]).replay_workflow(history)
+    history = WorkflowHistory.from_json(path.stem, path.read_text())
+    await Replayer(workflows=[DraftingWorkflow, ReviewWorkflow]).replay_workflow(history)

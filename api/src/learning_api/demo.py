@@ -113,14 +113,24 @@ def clean_up(db: Session) -> None:
         .where(Suggestion.course_id.in_(drafts), Suggestion.state.not_in(["added", "discarded"]))
         .values(state="discarded", changes=Suggestion.changes + 1)
     )
+    db.execute(
+        update(Version)
+        .where(Version.course_id.in_(drafts), Version.state == "waiting")
+        .values(state="replaced")  # So that the review's workflow ends. The version goes anyway.
+    )
     db.commit()
 
-    untold = exists().where(
+    untold_draft = exists().where(
         Draft.space_id == Space.id,
         Suggestion.course_id == Draft.course_id,
         Suggestion.told < Suggestion.changes,
     )
-    for space in db.scalars(over.where(~untold)).all():
+    untold_review = exists().where(
+        Draft.space_id == Space.id,
+        Version.course_id == Draft.course_id,
+        Version.told != Version.state,  # Not if it is null: then there is no workflow to end.
+    )
+    for space in db.scalars(over.where(~untold_draft, ~untold_review)).all():
         remove(db, space)
         db.commit()
 

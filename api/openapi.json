@@ -2562,6 +2562,10 @@
             },
             "type": "array",
             "title": "Restarts"
+          },
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
           }
         },
         "type": "object",
@@ -2577,7 +2581,8 @@
           "decided_at",
           "compared_with",
           "changes",
-          "restarts"
+          "restarts",
+          "workflow_id"
         ],
         "title": "VersionOut"
       },

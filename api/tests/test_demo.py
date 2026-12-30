@@ -225,11 +225,23 @@ def test_a_space_goes_with_everything_in_it(
     forwarder = Forwarder(engine, temporal)
     asyncio.run(forwarder.forward())
 
+    # A review that nobody decides on.
+    path = f"/studio/courses/{course}"
+    draft = guest.get(path).json()
+    draft["content"]["summary"] = "Changed"
+    save = {"revision": draft["revision"], "content": draft["content"]}
+    revision = guest.post(path, json=save).json()["revision"]
+    guest.post(f"{path}/versions", json={"revision": revision})
+    asyncio.run(forwarder.forward())
+
     end_every_space(db)
-    clean_up(db)  # The workflow has to end first.
+    clean_up(db)  # The workflows have to end first.
     assert db.scalar(select(func.count()).select_from(Suggestion)) == 1
     asyncio.run(forwarder.forward())
-    assert temporal.sent[-1][1]["start_signal_args"][0] == {"rounds": 1, "closed": True}
+    assert [options["start_signal_args"][0] for _, options in temporal.sent[-2:]] == [
+        {"rounds": 1, "closed": True},
+        {"state": "replaced"},
+    ]
     clean_up(db)
 
     for table in (Space, Suggestion):

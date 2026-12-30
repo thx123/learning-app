@@ -39,6 +39,7 @@ When it says Ready below, open:
 
   Try the app         http://localhost:3000/try/...
   See the workflows   http://localhost:8080 (Temporal)
+                      One starts when AI drafts a lesson, or you choose Review changes.
 ```
 
 **2. Open the first link, and press Start.** There is no account to create. **Try the studio** on the home page, http://localhost:3000, leads there too.
@@ -48,7 +49,7 @@ When it says Ready below, open:
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
-4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**. Usually another person does that, but in this demo you do it yourself.
+4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**. Usually another person does that, but in this demo you do it yourself. A second workflow waits for this decision, and the page links to it.
 5. Choose **Try the new lesson** and answer its questions, as a learner would. Each question only has to be solved once.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
@@ -59,7 +60,7 @@ What AI writes here was prepared in advance, so nothing is sent to an AI service
 make demo-crash
 ```
 
-It asks AI for a lesson, like you just did, and deletes every container while the workflow waits. Then it starts them again, and the lesson still comes. It takes about a minute, and prints a link to watch it.
+It asks AI for a lesson and sends a course for review, like you just did, and deletes every container while both workflows wait. Then it starts them again. The lesson still comes, and the review still ends. It takes about a minute, and prints links to watch them.
 
 **5. Look around.**
 
@@ -67,7 +68,7 @@ It asks AI for a lesson, like you just did, and deletes every container while th
 |---|---|
 | http://localhost:3000/courses/ | The courses, including "AI skills for work" |
 | http://localhost:3000/python/ | Python Lab |
-| http://localhost:8080 | Every workflow behind the app, in Temporal. The **Timeline** of each one says what it did |
+| http://localhost:8080 | Every lesson from AI and every review, as a workflow in Temporal. The **Timeline** of each one says what it did |
 | http://localhost:8000/docs | The API |
 
 **To stop**, press Ctrl+C in the first terminal, then run `make stop`. Your data is kept for next time. To delete it and start again from nothing, run `make reset`. It asks first.
@@ -133,20 +134,25 @@ Browser ──► Next.js ──► FastAPI ──► Postgres
 
 The browser never calls the API itself. Next.js does, with a sign-in token that scripts in the page can't read. The web app's types are made from the API's own description, so the two can't drift apart unnoticed.
 
-## The workflow
+## The workflows
 
-Behind each lesson that AI drafts is a [Temporal](https://docs.temporal.io/) workflow. It has the lesson written and checked, tries again while the AI service is busy, and then waits for the editor for as long as it takes. It ends once the editor has added or discarded the lesson.
+Behind the studio are two kinds of [Temporal](https://docs.temporal.io/) workflow.
 
-Asking for a lesson never depends on Temporal. The API saves the request, and a small process, the forwarder, tells the workflow. It keeps trying while Temporal is down. Temporal only gets ids, counts and states, never the source or the lesson.
+* **Each lesson that AI drafts** has one. It has the lesson written and checked, tries again while the AI service is busy, and then waits for the editor for as long as it takes. It ends once the editor has added or discarded the lesson.
+* **Each version that is sent for review** has one, however its lessons were written. It waits until an editor approves the version or sends it back, and ends with what was decided.
 
-`make demo-crash` shows what that is worth. It deletes every container while a workflow waits, and starts again from the database's files. The lesson still comes.
+Writing a lesson by hand needs no workflow until you choose **Review changes**.
+
+The studio never depends on Temporal. The API saves each request and decision, and publishes an approved version at once. A small process, the forwarder, then tells the workflow. It keeps trying while Temporal is down. Temporal only gets ids, counts and states, never the source or the lesson.
+
+`make demo-crash` shows what that is worth. It deletes every container while both kinds wait, and starts again from the database's files. They go on where they were.
 
 | Problem | Answer |
 |---|---|
 | Servers restart | Temporal keeps each workflow's history and timers in Postgres |
 | The code changes while workflows run | Tests replay saved histories against the new code |
 | Nobody can wait months for a test | Temporal's test server skips the waiting: [an editor who takes 100 days](worker/tests/test_drafting.py) takes seconds |
-| A message arrives twice or late | Each one holds all that the editor wants by now |
+| A message arrives twice or late | Each one holds all that the workflow should know by now |
 
 ## Where it stands
 
@@ -209,7 +215,7 @@ To run only some tests, use `npm test`, `npm run test:browser`, or `uv run pytes
 | [`src/lib/`](src/lib/README.md) | Logic without any page in it |
 | [`public/`](public/README.md) | Files served as they are, including the copy of Python Lab |
 | [`api/`](api/README.md) | Accounts, courses and answers, in Python |
-| [`worker/`](worker/README.md) | The Temporal workflow, in Python |
+| [`worker/`](worker/README.md) | The Temporal workflows, in Python |
 | [`temporal/`](temporal/README.md) | Setup for the local Temporal server that `compose.yaml` starts |
 | [`scripts/`](scripts/README.md) | The checks that stop everything halfway, the search for private details, and the command that updates Python Lab |
 | [`tests/`](tests/README.md) | Browser tests |

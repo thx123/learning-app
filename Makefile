@@ -9,7 +9,7 @@ dev: node_modules/.package-lock.json ## Start the app, and make a link to try it
 	docker compose up --detach --build --wait
 	@link=$$(docker compose exec -T api python -m learning_api.demo add "make dev, $$(date '+%F %T')" --days 7) && \
 	link=$$(echo "$$link" | sed -n 1p) && \
-	printf '\nWhen it says Ready below, open:\n\n  Try the app         %s\n  See the workflows   http://localhost:8080 (Temporal)\n\n' "$$link" && \
+	printf '\nWhen it says Ready below, open:\n\n  Try the app         %s\n  See the workflows   http://localhost:8080 (Temporal)\n                      One starts when AI drafts a lesson, or you choose Review changes.\n\n' "$$link" && \
 	DEMO_LINK="$$link" TEMPORAL_UI=http://localhost:8080 npm run dev
 
 stop: ## Stop everything in Docker, and keep the data

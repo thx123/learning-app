@@ -5,6 +5,7 @@ import { coursePath, draftPath, editLessonPath, lessonPath, versionPath } from "
 import { findPlace, listChanges } from "../../../../lib/review";
 import { readDraft, readVersion } from "../../../../lib/studio";
 import { LessonBody } from "../../../courses/lesson-body";
+import { temporalUi, WorkflowLink } from "../../workflow-link";
 import { DecisionForm } from "./decision-form";
 import { Heading } from "./heading";
 
@@ -92,7 +93,7 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
   const { course, version: asked } = await params;
   const version = await readVersion(course, asked); // First, so that signing in leads back here.
   const [draft, learner] = await Promise.all([readDraft(course), findLearner()]);
-  const { number, state, content, sent_by, decided_by, note, compared_with, restarts } = version;
+  const { number, state, content, sent_by, decided_by, note, compared_with, restarts, workflow_id } = version;
   const isGuest = !!learner?.guest_until;
 
   const { course: courseChange, removed, ...listed } = listChanges(version);
@@ -190,6 +191,11 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
                 ` ${state === "approved" ? "Approved" : "Sent back"} by ${decided_by ?? "a deleted account"}.`}
             </p>
           )}
+          {temporalUi() && (
+            <p className="hint">
+              {state === "replaced" ? "A Temporal workflow waited for a decision." : "A Temporal workflow waited for this decision."} <WorkflowLink id={workflow_id} />
+            </p>
+          )}
         </div>
       )}
       <section aria-labelledby="content">
@@ -239,6 +245,11 @@ export default async function VersionPage({ params }: PageProps<"/studio/[course
               <p>Learners see it once an editor approves it. You can do that too.</p>
               <p className="hint">Sent by {sent_by ?? "a deleted account"}.</p>
             </>
+          )}
+          {temporalUi() && (
+            <p className="workflow">
+              A Temporal workflow is waiting for your decision. <WorkflowLink id={workflow_id} />
+            </p>
           )}
           <DecisionForm course={course} version={number} />
         </section>
