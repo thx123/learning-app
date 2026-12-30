@@ -471,15 +471,6 @@ html:has(.save) {
 .fields textarea {
   resize: vertical;
 }
-.skip {
-  margin-bottom: 1.5rem;
-}
-.card .skip {
-  margin-bottom: 0;
-}
-.skip button {
-  margin-top: 0.75rem;
-}
 .card .hint {
   margin-top: 0.25rem;
 }

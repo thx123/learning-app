@@ -101,7 +101,6 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
     await expect(page.getByRole("listitem").first()).toContainText(progress);
     await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   }
-  await expect(page.getByRole("button", { name: "Skip to the next review" })).toHaveCount(0); // Only in a demo.
 });
 
 test("a password can be shown, and is hidden again when it is sent", async ({ page }) => {

@@ -49,8 +49,7 @@ When it says Ready below, open:
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.
 3. Back in the app, choose what to keep, then **Add to the course**. The workflow ends.
 4. The course's page says what you added. Choose **Review changes**, look at what changed, then **Approve and publish**.
-5. Choose **Try the new lesson** and answer its questions, as a learner would.
-6. Go back to the course and choose **Skip to the next review**. Learners wait days for this, but a demo has a clock of its own. After three rounds of right answers, the lesson is mastered.
+5. Choose **Try the new lesson** and answer its questions, as a learner would. With an account, questions come back later for review. The demo ends here.
 
 What AI writes here was prepared in advance, so nothing is sent to an AI service. The app's own checks are real. To use your own notes, see [Drafting with AI](#drafting-with-ai).
 
@@ -80,6 +79,7 @@ It deletes every container while a workflow waits, and starts again. The workflo
 | `Cannot connect to the Docker daemon` | Start Docker, then run `make dev` again |
 | `port is already allocated` | Another program uses port 5433, 7233, 8000 or 8080. Stop it, then run `make dev` again |
 | The app opens on another port than 3000 | Something else uses 3000. Stop it and run `make dev` again, because demo links point to 3000 |
+| The link leads to what you made before | Choose **Start over with a new course** on its page |
 | You lost the link, or it has ended | Press Ctrl+C and run `make dev` again. It prints a new one |
 
 ## The courses
@@ -121,7 +121,7 @@ docker compose exec api python -m learning_api.demo stop "Harbor Lane"
 
 `add` prints the link once, because the app only keeps a hash of it. Each person who starts gets a space of their own with a short course in it. Nobody else sees what they make, and it is deleted after 7 days. A guest can make 5 courses and ask for 10 lessons from AI. Of those, a real AI service answers 3 requests, and prepared answers can be used for the rest.
 
-Each guest also has a clock of their own. **Skip to the next review** moves it ahead, so that they see how questions come back without waiting for days. It changes only when their questions are due, not when their space is deleted.
+A guest answers each question once, and gets no reviews. The same link also lets them start over with a new course, which takes another of its places.
 
 The link only opens where the app runs, so for now that is this computer. For a copy that others can reach, set `APP_URL` to its address, so that `add` prints the right link, and `DEMO_ONLY=1`, which turns off accounts and leaves the links as the only way in. With a link in `DEMO_LINK`, the web app also offers it to everyone on the home page, as `make dev` does. `compose.yaml` itself is for development, and isn't safe on the internet.
 
