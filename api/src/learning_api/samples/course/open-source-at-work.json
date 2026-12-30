@@ -1,0 +1,53 @@
+{
+  "title": "Open source at work",
+  "summary": "Use code that other people share, without surprises for your team or your customers.",
+  "lessons": [
+    {
+      "title": "Choose a package that will last",
+      "summary": "What to look at before you build on someone else's code.",
+      "body": "A package saves you a day now. You then depend on it for as long as your product lives, so choose it like a supplier.\n\n## Look at who takes care of it\n\n| Good sign | Warning sign |\n|---|---|\n| Someone answers bug reports | Reports sit there for months |\n| There was a release this year | The last one was years ago |\n| More than one person can release it | It all depends on one person |\n\nStars only show that people **noticed** it, not that anyone still looks after it.\n\n## Ask if you need it at all\n\nEvery package needs updates, and can break or be abandoned. If a few lines of your own do the job, write them.",
+      "exercises": [
+        {
+          "prompt": "Three packages do what you need. Which one is the safest choice?",
+          "choices": [
+            {
+              "text": "The one with the most stars",
+              "why": "Stars show that people noticed it, not that anyone still looks after it.",
+              "correct": false
+            },
+            {
+              "text": "The one with regular releases and answered bug reports",
+              "why": "When you hit a problem, someone is there to fix it.",
+              "correct": true
+            },
+            {
+              "text": "The one that can do the most, in case you need it later",
+              "why": "What you don't use can still break, and still needs updates.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You need to shorten long titles in one place. A package does it, and so do six lines of your own. What do you do?",
+          "choices": [
+            {
+              "text": "Write the six lines yourself",
+              "why": "You can read and test six lines. A package needs looking after for years.",
+              "correct": true
+            },
+            {
+              "text": "Add the package, because it costs nothing",
+              "why": "It is free to add, but you pay later, with updates and checks.",
+              "correct": false
+            },
+            {
+              "text": "Add the package, and never update it",
+              "why": "Then you never get its fixes either, also not the ones for security.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

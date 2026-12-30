@@ -43,7 +43,7 @@ When it says Ready below, open:
 
 **2. Open the first link, and press Start.** There is no account to create. **Try the studio** on the home page, http://localhost:3000, leads there too.
 
-**3. Turn an expert's notes into a lesson.** You are now in a sample course, "AI for sales".
+**3. Turn an expert's notes into a lesson.** You are now in a sample course, "Open source at work".
 
 1. Choose **Draft a lesson with AI**, then **Draft a lesson**. The notes are already filled in.
 2. See what the checks found. Then choose **See it in Temporal**: a workflow ran these steps, and now waits for your decision. Read its **Timeline** from the bottom up, and click a step to see its input and result.

@@ -25,5 +25,6 @@ def read_samples() -> list[Sample]:
     return [Sample.model_validate_json(file.read_text()) for file in sorted(folder.glob("*.json"))]
 
 
-def find_sample(id: str) -> Sample:
-    return next(sample for sample in read_samples() if sample.id == id)
+def find_sample(id: str) -> Sample | None:
+    """None if a lesson was drafted from an example that a newer copy of the app doesn't have."""
+    return next((sample for sample in read_samples() if sample.id == id), None)

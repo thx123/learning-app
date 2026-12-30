@@ -30,7 +30,7 @@ export default async function TryPage({ params }: PageProps<"/try/[code]">) {
         <p>Turn what an expert knows into a lesson that people can practice with. There is no account to create.</p>
       </header>
       <ol className="lessons">
-        <li>Open a short course on AI for sales, and change anything in it.</li>
+        <li>Open a short course on using open source at work, and change anything in it.</li>
         <li>Let AI draft a second lesson from an expert&apos;s notes. Every sentence shows its source.</li>
         <li>Review what changed, publish it, and take the lesson as a learner.</li>
       </ol>

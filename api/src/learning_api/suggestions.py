@@ -42,6 +42,7 @@ WHY = {
     "key": "The AI service refused this app's key. The person who runs the app can fix it.",
     "refused": "The AI service won't work with this text.",
     "bad_answer": "The AI's answers couldn't be used. A shorter source may help.",
+    "example": "This example isn't in the app anymore. Discard this lesson, and draft a new one.",
     "unavailable": "The AI service couldn't be reached for a while.",
 }
 
@@ -187,8 +188,8 @@ def show_lesson(suggestion: Suggestion) -> SuggestedLesson:
 def next_notes(suggestion: Suggestion) -> list[str]:
     if suggestion.sample is None:
         return []
-    notes = find_sample(suggestion.sample).notes
-    return notes[suggestion.round - 1 : suggestion.round]
+    sample = find_sample(suggestion.sample)
+    return sample.notes[suggestion.round - 1 : suggestion.round] if sample else []
 
 
 def can_use_ai(db: Session, editor: User) -> bool:

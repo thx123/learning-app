@@ -1,0 +1,596 @@
+{
+  "id": "open-source",
+  "name": "Using open source packages",
+  "audience": "Developers who add packages to a product",
+  "source": "Using open source packages in our products\nA guide for developers at Harbor Lane, an invented company\n\nLast year we took a chart package out of a finished product, three days before launch. It worked well. But nobody had read its license, and it didn't allow what we were doing. Most packages are fine to use, and checking one takes about five minutes.\n\nStep 1: Find the license. Look for a file called LICENSE in the package itself. A public package without a license is not free to use. The author has kept all the rights, so ask them to add a license, or choose another package.\n\nStep 2: Look it up in our list. MIT, BSD and Apache 2.0 are green: use them, and keep the license text with the product. GPL and AGPL are red in anything that customers use: ask the open source team first. Everything else is yellow, so ask about that too. The list is our own choice, not legal advice for anyone else.\n\nStep 3: Look inside. A package brings its own dependencies, and each has a license of its own. The license report lists them all. The chart package was green, but something four levels down was red.\n\nStep 4: Write it down. Add the package, its version and its license to the file NOTICE in your project. When you update a package, check again, because a license can change between versions.\n\nWhat not to do: Never copy code without noting where it came from, and never delete an author's name or license text. If you are unsure, ask in the open source channel. You get an answer within one working day.\n",
+  "notes": [
+    "Make it shorter, and add a question about the code inside a package."
+  ],
+  "answers": {
+    "1.1 write": {
+      "title": "Check the license before you use a package",
+      "summary": "Find out in five minutes what a package asks of you.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Find the license",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Most packages are fine to use, and checking one takes about five minutes.",
+              "quote": "Most packages are fine to use, and checking one takes about five minutes."
+            },
+            {
+              "text": "Look for a file called LICENSE in the package itself.",
+              "quote": "Look for a file called LICENSE in the package itself."
+            },
+            {
+              "text": "Teams that check first ship 40% faster.",
+              "quote": "Teams that check licenses first ship 40% faster."
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Use a package with an MIT, BSD or Apache 2.0 license, and keep the license text with the product.",
+              "quote": "MIT, BSD and Apache 2.0 are green: use them, and keep the license text with the product."
+            },
+            {
+              "text": "If a public package has no license, you are free to use it.",
+              "quote": "A public package without a license is not free to use."
+            },
+            {
+              "text": "Ask the open source team before you use GPL or AGPL code in anything that customers use.",
+              "quote": "GPL and AGPL are red in anything that customers use: ask the open source team first."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Look inside",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "A package brings its own dependencies, each with a license of its own, and the license report lists them all.",
+              "quote": "A package brings its own dependencies, and each has a license of its own. The license report lists them all."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Write it down",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Add the package, its version and its license to the file NOTICE in your project.",
+              "quote": "Add the package, its version and its license to the file NOTICE in your project."
+            },
+            {
+              "text": "Check again when you update a package, because its license can change.",
+              "quote": "When you update a package, check again, because a license can change between versions."
+            },
+            {
+              "text": "Authors are always happy to change a license for you.",
+              "quote": ""
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "You find a package that does exactly what you need, but it has no license. What do you do?",
+          "quote": "The author has kept all the rights, so ask them to add a license, or choose another package.",
+          "choices": [
+            {
+              "text": "Use it, because the code is public",
+              "why": "Public means that you can read it, not that you may use it.",
+              "correct": false
+            },
+            {
+              "text": "Ask the author to add a license, or choose another package, because without a license they have kept all the rights and you may not use it in the product",
+              "why": "Only the author can give you permission.",
+              "correct": true
+            },
+            {
+              "text": "Use it, and name the author in NOTICE",
+              "why": "Naming the author doesn't give you their permission.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You update a package that you checked last year. What do you do about its license?",
+          "quote": "When you update a package, check again, because a license can change between versions.",
+          "choices": [
+            {
+              "text": "Check it again for the new version",
+              "why": "A license can change between versions.",
+              "correct": true
+            },
+            {
+              "text": "Nothing, because you checked it already",
+              "why": "That was the old version. The new one can have another license.",
+              "correct": false
+            },
+            {
+              "text": "Check it again only if something breaks",
+              "why": "A new license doesn't break anything that you would notice.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    "1.1 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": false,
+          "reason": "The source says nothing about shipping faster."
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": false,
+          "reason": "The source says the opposite: without a license, it isn't free to use."
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 6,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 7,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 8,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 9,
+          "fine": false,
+          "reason": "This states a fact that the source doesn't mention."
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    },
+    "1.2 write": {
+      "title": "Check the license before you use a package",
+      "summary": "Find out in five minutes what a package asks of you.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Find the license",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Most packages are fine to use, and checking one takes about five minutes.",
+              "quote": "Most packages are fine to use, and checking one takes about five minutes."
+            },
+            {
+              "text": "Look for a file called LICENSE in the package itself.",
+              "quote": "Look for a file called LICENSE in the package itself."
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Use a package with an MIT, BSD or Apache 2.0 license, and keep the license text with the product.",
+              "quote": "MIT, BSD and Apache 2.0 are green: use them, and keep the license text with the product."
+            },
+            {
+              "text": "If a public package has no license, ask the author to add one, or choose another package.",
+              "quote": "A public package without a license is not free to use. The author has kept all the rights, so ask them to add a license, or choose another package."
+            },
+            {
+              "text": "Ask the open source team before you use GPL or AGPL code in anything that customers use.",
+              "quote": "GPL and AGPL are red in anything that customers use: ask the open source team first."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Look inside",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "A package brings its own dependencies, each with a license of its own, and the license report lists them all.",
+              "quote": "A package brings its own dependencies, and each has a license of its own. The license report lists them all."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Write it down",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "Add the package, its version and its license to the file NOTICE in your project.",
+              "quote": "Add the package, its version and its license to the file NOTICE in your project."
+            },
+            {
+              "text": "Check again when you update a package, because its license can change.",
+              "quote": "When you update a package, check again, because a license can change between versions."
+            },
+            {
+              "text": "Most authors add a license if you ask.",
+              "quote": ""
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "You find a package that does exactly what you need, but it has no license. What do you do?",
+          "quote": "The author has kept all the rights, so ask them to add a license, or choose another package.",
+          "choices": [
+            {
+              "text": "Use it, because the code is public",
+              "why": "Public means that you can read it, not that you may use it.",
+              "correct": false
+            },
+            {
+              "text": "Ask the author for one, or choose another package",
+              "why": "Only the author can give you permission.",
+              "correct": true
+            },
+            {
+              "text": "Use it, and name the author in NOTICE",
+              "why": "Naming the author doesn't give you their permission.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You update a package that you checked last year. What do you do about its license?",
+          "quote": "When you update a package, check again, because a license can change between versions.",
+          "choices": [
+            {
+              "text": "Check it again for the new version",
+              "why": "A license can change between versions.",
+              "correct": true
+            },
+            {
+              "text": "Nothing, because you checked it already",
+              "why": "That was the old version. The new one can have another license.",
+              "correct": false
+            },
+            {
+              "text": "Check it again only if something breaks",
+              "why": "A new license doesn't break anything that you would notice.",
+              "correct": false
+            }
+          ]
+        }
+      ]
+    },
+    "1.2 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 6,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 7,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 8,
+          "fine": false,
+          "reason": "This states a fact that the source doesn't mention."
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    },
+    "2.1 write": {
+      "title": "Check the license before you use a package",
+      "summary": "Find out in five minutes what a package asks of you.",
+      "blocks": [
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Find the license",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Look for a file called LICENSE in the package itself.",
+              "quote": "Look for a file called LICENSE in the package itself."
+            },
+            {
+              "text": "If a public package has no license, ask the author to add one, or choose another package.",
+              "quote": "A public package without a license is not free to use. The author has kept all the rights, so ask them to add a license, or choose another package."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Look it up",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "list",
+          "sentences": [
+            {
+              "text": "Use a package with an MIT, BSD or Apache 2.0 license, and keep the license text with the product.",
+              "quote": "MIT, BSD and Apache 2.0 are green: use them, and keep the license text with the product."
+            },
+            {
+              "text": "Ask the open source team before you use GPL or AGPL code in anything that customers use.",
+              "quote": "GPL and AGPL are red in anything that customers use: ask the open source team first."
+            }
+          ]
+        },
+        {
+          "kind": "heading",
+          "sentences": [
+            {
+              "text": "Look inside, and write it down",
+              "quote": ""
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "sentences": [
+            {
+              "text": "A package brings its own dependencies, each with a license of its own, and the license report lists them all.",
+              "quote": "A package brings its own dependencies, and each has a license of its own. The license report lists them all."
+            },
+            {
+              "text": "Add the package, its version and its license to the file NOTICE, and check again when you update it.",
+              "quote": "Add the package, its version and its license to the file NOTICE in your project. When you update a package, check again, because a license can change between versions."
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "prompt": "You find a package that does exactly what you need, but it has no license. What do you do?",
+          "quote": "The author has kept all the rights, so ask them to add a license, or choose another package.",
+          "choices": [
+            {
+              "text": "Use it, because the code is public",
+              "why": "Public means that you can read it, not that you may use it.",
+              "correct": false
+            },
+            {
+              "text": "Ask the author for one, or choose another package",
+              "why": "Only the author can give you permission.",
+              "correct": true
+            },
+            {
+              "text": "Use it, and name the author in NOTICE",
+              "why": "Naming the author doesn't give you their permission.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "You update a package that you checked last year. What do you do about its license?",
+          "quote": "When you update a package, check again, because a license can change between versions.",
+          "choices": [
+            {
+              "text": "Check it again for the new version",
+              "why": "A license can change between versions.",
+              "correct": true
+            },
+            {
+              "text": "Nothing, because you checked it already",
+              "why": "That was the old version. The new one can have another license.",
+              "correct": false
+            },
+            {
+              "text": "Check it again only if something breaks",
+              "why": "A new license doesn't break anything that you would notice.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "prompt": "A package is MIT, but the license report shows GPL code inside it. Customers will use your product. What do you do?",
+          "quote": "GPL and AGPL are red in anything that customers use: ask the open source team first.",
+          "choices": [
+            {
+              "text": "Use it, because the package itself is MIT",
+              "why": "What comes with it counts too, however deep it is.",
+              "correct": false
+            },
+            {
+              "text": "Take the GPL text out of the files",
+              "why": "The code is still GPL, and a license text must never be deleted.",
+              "correct": false
+            },
+            {
+              "text": "Ask the open source team before you use it",
+              "why": "GPL code needs their answer first in anything that customers use.",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "2.1 check": {
+      "sentences": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 3,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 4,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 5,
+          "fine": true,
+          "reason": ""
+        }
+      ],
+      "questions": [
+        {
+          "number": 0,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 1,
+          "fine": true,
+          "reason": ""
+        },
+        {
+          "number": 2,
+          "fine": true,
+          "reason": ""
+        }
+      ]
+    }
+  }
+}
