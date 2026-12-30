@@ -471,6 +471,13 @@ html:has(.save) {
 .fields textarea {
   resize: vertical;
 }
+.finished {
+  border-color: var(--green);
+}
+.finished h3 {
+  margin: 0 0 0.25rem;
+  color: var(--green);
+}
 .card .hint {
   margin-top: 0.25rem;
 }

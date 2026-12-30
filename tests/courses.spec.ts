@@ -43,6 +43,7 @@ test("a guest reads, makes an account, and returns to the same lesson to answer"
   const first = page.locator("form.exercise").first();
   const check = first.getByRole("button", { name: "Check" });
   await expect(check).toBeDisabled();
+  const congratulations = page.getByRole("heading", { name: "Congratulations!" });
   await choose(page, /Decide which of two job candidates/);
   await check.click();
   await expect(first.getByRole("status")).toContainText("Not quite.");
@@ -51,8 +52,24 @@ test("a guest reads, makes an account, and returns to the same lesson to answer"
   await check.click();
   await expect(first.getByRole("status")).toContainText("Right.");
 
+  await expect(congratulations).toHaveCount(0);
+
   await page.getByRole("link", { name: "AI skills for work" }).click();
   await expect(page.getByRole("listitem").first()).toContainText("1 of 3 solved");
+
+  // What was solved on an earlier visit counts too, and nobody is congratulated twice.
+  await page.goto(LESSON);
+  for (const right of RIGHT.slice(1)) {
+    await expect(congratulations).toHaveCount(0);
+    const exercise = page.locator("form.exercise").filter({ has: page.getByRole("radio", { name: right }) });
+    await choose(page, right);
+    await exercise.getByRole("button", { name: "Check" }).click();
+    await expect(exercise.getByRole("status")).toContainText("Right.");
+  }
+  await expect(congratulations).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("You solved this before.")).toHaveCount(3);
+  await expect(congratulations).toHaveCount(0);
 });
 
 test("progress is still there after signing out and in again", async ({ page }) => {
@@ -85,7 +102,7 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
   await page.goto(COURSE);
   await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   await page.goto(`${COURSE}review/`);
-  await expect(page.getByText("Nothing to review now. The next question comes back in 16 hours.")).toBeVisible();
+  await expect(page.getByText("Nothing to review now.", { exact: true })).toBeVisible();
 
   for (const [days, progress] of [
     [1, "Done, 67% mastered"],

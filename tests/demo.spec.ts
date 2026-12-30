@@ -47,7 +47,7 @@ test("a guest tries the studio, and nobody else sees it", async ({ page, browser
   await expect(ai).toHaveClass(/quiet/);
   await review.click();
   await expect(page.getByRole("heading", { name: "Changes since version 1" })).toBeVisible();
-  await expect(page.getByText("In this demo, you are the reviewer too.")).toBeVisible();
+  await expect(page.getByText("Usually, another person reviews and approves your changes.")).toBeVisible();
   await page.getByRole("button", { name: "Approve and publish" }).click();
   await page.getByRole("link", { name: "Try the changed lesson" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Choose a package that you can rely on" })).toBeVisible();
@@ -127,6 +127,8 @@ test("a guest answers each question once, and has finished the course", async ({
     await exercise.getByRole("button", { name: "Check" }).click();
     await expect(exercise.getByRole("status")).toContainText("Right.");
   }
+  await expect(page.getByText("You solved every question in this lesson.")).toBeVisible();
+  await checkLayout(page, { axe: browserName !== "firefox" }); // As in courses.spec.ts.
   await page.getByRole("link", { name: "Back to all lessons" }).click();
   await expect(lesson).toContainText("Done");
   await expect(lesson).not.toContainText("mastered");

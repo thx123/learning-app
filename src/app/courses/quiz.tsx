@@ -7,11 +7,11 @@ import { answer } from "../actions";
 type Props = {
   exercise: components["schemas"]["ExerciseOut"];
 } & (
-  | { page: string; learner?: string; grade?: undefined } // Who may answer. A guest can only read.
-  | { grade: (choice: string) => components["schemas"]["Result"]; page?: undefined; learner?: undefined } // A preview.
+  | { page: string; learner?: string; onSolved?: () => void; grade?: undefined } // Who may answer. A guest can only read.
+  | { grade: (choice: string) => components["schemas"]["Result"]; page?: undefined; learner?: undefined; onSolved?: undefined } // A preview.
 );
 
-export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner, grade }: Props) {
+export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner, onSolved, grade }: Props) {
   const [chosen, setChosen] = useState<{ id: string; choice: string }>();
   const [reply, setReply] = useState<Awaited<ReturnType<typeof answer>>>();
   const [pending, startTransition] = useTransition();
@@ -25,7 +25,11 @@ export function Quiz({ exercise: { id, prompt, choices, solved }, page, learner,
     if (!chosen || pending) return;
     if (grade) return setReply(grade(chosen.choice));
     if (!learner) return;
-    startTransition(async () => setReply(await answer(id, { ...chosen, learner }, page)));
+    startTransition(async () => {
+      const reply = await answer(id, { ...chosen, learner }, page);
+      setReply(reply);
+      if ("correct" in reply && reply.correct) onSolved?.();
+    });
   }
 
   return (
