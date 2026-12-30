@@ -102,7 +102,7 @@ test("what is due comes back for review until the lesson is mastered", async ({ 
   await page.goto(COURSE);
   await expect(next.getByRole("link", { name: "Brief it like a new colleague" })).toBeVisible();
   await page.goto(`${COURSE}review/`);
-  await expect(page.getByText("Nothing to review now. The next question comes back in 16 hours.")).toBeVisible();
+  await expect(page.getByText("Nothing to review now.", { exact: true })).toBeVisible();
 
   for (const [days, progress] of [
     [1, "Done, 67% mastered"],

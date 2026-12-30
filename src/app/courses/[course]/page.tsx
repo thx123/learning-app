@@ -3,7 +3,6 @@ import Link from "next/link";
 import { findLearner, type Schemas } from "../../../lib/api";
 import { readCourse } from "../../../lib/courses";
 import { lessonPath, reviewPath, STUDIO } from "../../../lib/paths";
-import { when } from "../../../lib/when";
 
 type Props = PageProps<"/courses/[course]">;
 
@@ -37,12 +36,12 @@ function NextStep({ course, next }: NextProps) {
           </Link>
         </>
       )}
-      {next.kind === "rest" && <p>You&apos;ve solved every exercise. The next review is {when(next.review_at)}.</p>}
+      {next.kind === "rest" && <p>You&apos;ve solved every exercise. There is nothing to do for now.</p>}
       {next.kind === "finished" && (
         <>
           <p>
-            That&apos;s the end of this demo. In the full app, questions come back after 1, 3, 7 and 21 days, so that people
-            don&apos;t forget.
+            That&apos;s the end of this demo. In the full app, questions come back later for review, so that people don&apos;t
+            forget.
           </p>
           <Link className="next" href={STUDIO}>
             Back to the studio
