@@ -1,7 +1,7 @@
 [project]
 name = "learning-worker"
 version = "0.1.0"
-description = "The Temporal workflow that has AI draft a lesson"
+description = "The Temporal workflows behind the studio"
 requires-python = ">=3.14"
 dependencies = ["temporalio==1.38.0"]
 

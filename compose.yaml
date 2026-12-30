@@ -57,7 +57,7 @@ services:
     environment:
       TEMPORAL_ADDRESS: "temporal:7233"
       # For people who see Temporal for the first time. It can't hide its other tabs.
-      TEMPORAL_UI_BANNER_TEXT: "Choose a workflow, then read its Timeline from the bottom up. Click a step to see its input and result."
+      TEMPORAL_UI_BANNER_TEXT: "A workflow starts when AI drafts a lesson, or you choose Review changes. Open one, then read its Timeline from the bottom up. Click a step to see its input and result."
       TEMPORAL_UI_BANNER_COLOR: info
       TEMPORAL_NAV_COLLAPSED_BY_DEFAULT: "true"
       TEMPORAL_DISABLE_WRITE_ACTIONS: "true" # So that nobody cancels a workflow by accident.
@@ -94,7 +94,7 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Tells the workflows about lessons that AI should draft. It waits for Temporal itself, so the API doesn't have to.
+  # Tells the workflows about lessons that AI should draft, and about reviews. It waits for Temporal itself, so the API doesn't have to.
   forwarder:
     build: ./api
     command: ["python", "-m", "learning_api.forward"]
