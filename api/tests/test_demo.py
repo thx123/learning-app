@@ -259,6 +259,29 @@ def test_a_space_goes_with_everything_in_it(
     assert db.scalar(select(demo.DemoLink.guests)) == 1
 
 
+def test_a_space_waits_for_a_review_that_may_have_a_workflow(
+    client: TestClient, code: str, db: Session
+) -> None:
+    come(client, code)
+    temporal: Any = Temporal()
+
+    def crash() -> None:
+        raise KeyboardInterrupt
+
+    temporal.meanwhile = crash  # Once the workflow has started, before `told` is saved.
+    forwarder = Forwarder(engine, temporal)
+    with pytest.raises(KeyboardInterrupt):
+        asyncio.run(forwarder.forward())
+    temporal.meanwhile = lambda: None
+
+    end_every_space(db)
+    clean_up(db)
+    assert db.scalar(select(func.count()).select_from(Space)) == 1
+    asyncio.run(forwarder.forward())
+    clean_up(db)
+    assert db.scalar(select(func.count()).select_from(Space)) == 0
+
+
 def test_a_guest_whose_time_is_over_is_signed_out(client: TestClient, db: Session) -> None:
     code = add_link(db, "Short", days=30, guests=1)
     with pytest.MonkeyPatch.context() as patch:
@@ -275,6 +298,8 @@ def test_stopping_a_link_ends_its_guests(client: TestClient, code: str, db: Sess
     assert stop_link(db, "Harbor Lane")
     assert guest.get("/me").status_code == 401
     assert client.post(f"/demo/{code}/start").status_code == 409
+    temporal: Any = Temporal()
+    asyncio.run(Forwarder(engine, temporal).forward())  # The workflows have to end first.
     clean_up(db)
     assert db.scalar(select(func.count()).select_from(Space)) == 1
     assert other.get("/studio/courses").status_code == 200
