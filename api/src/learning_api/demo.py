@@ -128,7 +128,8 @@ def clean_up(db: Session) -> None:
     untold_review = exists().where(
         Draft.space_id == Space.id,
         Version.course_id == Draft.course_id,
-        Version.told != Version.state,  # Not if it is null: then there is no workflow to end.
+        # Also if it is null: the workflow can start just before a crash, and `told` isn't saved.
+        Version.told.is_distinct_from(Version.state),
     )
     for space in db.scalars(over.where(~untold_draft, ~untold_review)).all():
         remove(db, space)
